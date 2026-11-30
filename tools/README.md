@@ -329,9 +329,9 @@ for a terminal agent that exits while its terminal stays open (1.4.271), and "Wo
 
 The watch stays for usage limits: it names the matched limit line, so the Tech-lead knows to dispatch again on
 another provider, and Orca's `finished` escalation shows only the start of the worker's last output (observed on
-1.4.280). A usage-limit stop of an OpenCode worker (`provider.free-limit`) was not reproduced on 1.4.280. When a
-watch notice and an Orca escalation arrive for the same dispatch, they are one event. The watch also reports a
-worker `worker-read` cannot read.
+1.4.280). The team's OpenCode worker runs on the OpenCode Go plan, not on a free model, so its limit is the plan's
+`usage limit reached`. When a watch notice and an Orca escalation arrive for the same dispatch, they are one event.
+The watch also reports a worker `worker-read` cannot read.
 
 The watch only sees workers that are alive at a tick. A worker that starts and finishes between two ticks is never
 ticked, and needs no watch: its `worker_done` or Orca's escalation reaches the Tech-lead.
@@ -340,8 +340,6 @@ Default usage-limit patterns, extended regexes, matched case-insensitively:
 
 | Pattern | Source |
 | --- | --- |
-| `provider\.free-limit` | OpenCode 2.2.2, free model out of quota |
-| `Free usage limit reached` | OpenCode 2.2.2, free model out of quota |
 | `usage limit reached` | OpenCode 2.2.2 (OpenCode Go) |
 | `hit your (usage )?limit` | Claude Code `(unverified)` |
 | `RESOURCE_EXHAUSTED`, `Quota exceeded` | Gemini quota errors `(unverified)` |

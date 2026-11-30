@@ -186,11 +186,14 @@ the rest of this page was checked on 2.2.2. The team's start line above, and its
 
 ### OpenCode limits
 
-- **No automatic model fallback.** When a free tier runs out, the session stops with `provider.free-limit` ("Free
-  usage limit reached. ... or switch models."), and the session stops there. The [worker
-  watch](../tools/README.md#worker-watchsh-run_id-interval_seconds----once-run_id----help) reports the error to the
-  Tech-lead, which can also see it with `orca orchestration worker-read --dispatch <dispatch-id> --source auto`,
-  switches the `team-worker` model, and dispatches again on the same worktree.
+- **A paid plan, no free models.** The team's worker agent runs on the OpenCode Go plan,
+  `opencode-go/deepseek-v4.1-flash`. Free models (`opencode/*-free`) stop with `provider.free-limit` when their tier
+  runs out, so the team does not use them.
+- **No automatic model fallback.** When the plan's limit stops a session (`usage limit reached`), nothing switches
+  the model. The [worker watch](../tools/README.md#worker-watchsh-run_id-interval_seconds----once-run_id----help)
+  reports the error to the Tech-lead, which can also see it with
+  `orca orchestration worker-read --dispatch <dispatch-id> --source auto`, and dispatches the unit again on another
+  provider on the same worktree.
 - With `--agent opencode2`, the model is the one the agent config and the most recent pick say, never one the
   Tech-lead passes; `--agent opencode --model` sets it at launch ([start line](#start-an-opencode-worker)).
 - `git push` is allowed by the permissions; the prompt and the brief decide whether the worker uses it.
