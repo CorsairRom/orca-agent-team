@@ -88,9 +88,7 @@ read_new() {
   done
 }
 
-DEFAULT_LIMIT_PATTERNS='provider\.free-limit
-Free usage limit reached
-usage limit reached
+DEFAULT_LIMIT_PATTERNS='usage limit reached
 hit your (usage )?limit
 RESOURCE_EXHAUSTED
 Quota exceeded'

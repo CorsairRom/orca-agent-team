@@ -149,12 +149,11 @@ To set the OpenCode model at launch instead, start the worker on the same existi
 ([providers](../../../docs/providers.md#start-an-opencode-worker)); the `opencode2` line above stays the team's
 default.
 
-**A free tier runs out.** An OpenCode session on a free model stops with `provider.free-limit` ("Free usage limit
-reached. ... or switch models.") and falls back to no other model. The worker watch sends
-`[Worker watch] <dispatch-id> stopped on a usage limit: ...` for it, and for the usage-limit errors of other providers;
-read a silent worker with `orca orchestration worker-read --dispatch <dispatch-id> --source auto`. On that error, switch the model of
-OpenCode's worker agent ([providers](../../../docs/providers.md)) and dispatch again on the same
-`--worktree path:<absolute worktree path>`.
+**A usage limit.** The team's OpenCode worker runs on the OpenCode Go plan (`opencode-go/deepseek-v4.1-flash`), never
+on a free model. When a plan's limit stops a worker, the worker watch sends
+`[Worker watch] <dispatch-id> stopped on a usage limit: ...`; read a silent worker with
+`orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on another provider,
+on the same `--worktree path:<absolute worktree path>`.
 
 ## Run
 

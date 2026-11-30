@@ -369,11 +369,12 @@ OpenCode 2.3.0, the agent's model and the most recent one were the same. A worke
 
 ### OpenCode has no model fallback
 
-When a free tier runs out, the session stops with `provider.free-limit` ("Free usage limit reached. ... or switch
-models."). Nothing switches the model, and the session stops.
+When the OpenCode Go plan's limit stops a session (`usage limit reached`), nothing switches the model, and the
+session stops. The team runs OpenCode on the Go plan (`opencode-go/deepseek-v4.1-flash`), never on a free model,
+which would stop with `provider.free-limit` as well.
 
 **What to do:** the Tech-lead reads the worker with `orca orchestration worker-read --dispatch <dispatch-id>
---source auto`, switches the `team-worker` model and dispatches again on the same worktree
+--source auto` and dispatches the unit again on another provider on the same worktree
 ([OpenCode limits](./providers.md#opencode-limits)).
 
 ### OpenCode's last matching permission rule wins
