@@ -25,6 +25,7 @@ The minimum versions are in the [README](../README.md#prerequisites).
 | `gh` | Logged in with read access to every repository of the stack | `pr-monitor.sh` | `gh auth status` |
 | Orca CLI | As `orca` (or `orca-ide`) | both monitors | `orca --version` |
 | `tmux` | Its `new-session` takes `-e` (`man tmux`) | starting the monitors | `tmux -V` |
+| `systemd-run` | A systemd user session (Linux). Without it, drop the `systemd-run ...` prefix of the start lines; the dedicated tmux socket still applies | starting the monitors | `systemctl --user is-system-running` |
 | `sha1sum` or `shasum` | Either one; Linux ships `sha1sum`, macOS ships `shasum` | `worker-watch.sh` | `command -v sha1sum shasum` |
 
 The monitors use only POSIX `date` and `jq` for timestamps and date math, so they need no GNU tools on macOS. No
@@ -182,7 +183,11 @@ A tmux session takes its environment from the tmux server, which holds the envir
 server, possibly another chat ([gotchas](../docs/gotchas.md#a-tmux-session-sends-under-the-identity-it-was-started-with)).
 So the start lines pass every `ORCA_*` variable of the starting chat with `tmux new-session -e`, and the settings
 go inside the tmux command, because an `export` in another shell does not reach a tmux session. The sessions are
-named `<TMUX_PREFIX>-pr-monitor` and `<TMUX_PREFIX>-worker-watch`. With the example stack `acme`, these lines stop any
+named `<TMUX_PREFIX>-pr-monitor` and `<TMUX_PREFIX>-worker-watch`, and they run on their own tmux server, on the socket
+named `<TMUX_PREFIX>` (`tmux -L`), started inside a systemd user scope: a `tmux kill-server` on the default socket, or
+the end of the starting chat's process tree, then leaves them running
+([gotchas](../docs/gotchas.md#a-kill-server-on-the-default-tmux-socket-takes-the-monitors-with-it)). Every `tmux`
+command for them takes `-L <TMUX_PREFIX>`; a plain `tmux ls` does not list them. With the example stack `acme`, these lines stop any
 copy already running and start both; every value comes from the env file. They need bash, so they run as
 `bash -c '...'` whatever the chat's shell is:
 
@@ -190,10 +195,12 @@ copy already running and start both; every value comes from the env file. They n
 bash -c '
 . ~/.local/share/acme/stack.env
 orca_env=(); while IFS= read -r v; do orca_env+=(-e "$v"); done < <(env | grep "^ORCA_")
-tmux kill-session -t "$TMUX_PREFIX-pr-monitor" 2>/dev/null; tmux kill-session -t "$TMUX_PREFIX-worker-watch" 2>/dev/null
-tmux new-session -d -s "$TMUX_PREFIX-pr-monitor"   "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\""
-tmux new-session -d -s "$TMUX_PREFIX-worker-watch" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/worker-watch.sh\""
-tmux ls
+T="tmux -L $TMUX_PREFIX"
+$T kill-session -t "$TMUX_PREFIX-pr-monitor" 2>/dev/null; $T kill-session -t "$TMUX_PREFIX-worker-watch" 2>/dev/null
+systemd-run --user --scope --quiet --unit="$TMUX_PREFIX-monitors-$(date +%s)" \
+  $T new-session -d -s "$TMUX_PREFIX-pr-monitor" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\""
+$T new-session -d -s "$TMUX_PREFIX-worker-watch" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/worker-watch.sh\""
+$T ls
 '
 ```
 
@@ -204,7 +211,7 @@ so writing a new id there switches both monitors without a restart.
 
 ```bash
 . ~/.local/share/acme/stack.env
-tmux ls                                                                  # → acme-pr-monitor and acme-worker-watch
+tmux -L "$TMUX_PREFIX" ls                                               # → acme-pr-monitor and acme-worker-watch
 STACK_ENV_FILE="$STACK_ENV_FILE" "$TEAM_REPO/tools/pr-monitor.sh" --once      # → one JSON snapshot; sends nothing
 STACK_ENV_FILE="$STACK_ENV_FILE" "$TEAM_REPO/tools/worker-watch.sh" --once    # → one "tick" line per live worker; sends nothing
 ```
@@ -219,7 +226,7 @@ tmux session, so it carries the session's identity (this one does send):
 
 ```bash
 . ~/.local/share/acme/stack.env
-tmux new-window -d -t "$TMUX_PREFIX-pr-monitor" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\" --notify 'alive check'"
+tmux -L "$TMUX_PREFIX" new-window -d -t "$TMUX_PREFIX-pr-monitor" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\" --notify 'alive check'"
 sleep 5; tail -n 1 "$MONITOR_DIR/monitor.log"                             # → the orchestration send receipt
 ```
 
@@ -363,11 +370,11 @@ All in `MONITOR_DIR`, `<team dir>/monitors`, outside every repository:
 ## Stop and restart
 
 ```bash
-tmux kill-session -t acme-pr-monitor
-tmux kill-session -t acme-worker-watch
+tmux -L acme kill-session -t acme-pr-monitor
+tmux -L acme kill-session -t acme-worker-watch
 ```
 
-A named team's sessions carry its `TMUX_PREFIX`, such as `acme-billing-pr-monitor`.
+A named team's sessions and socket carry its `TMUX_PREFIX`, such as `tmux -L acme-billing` and `acme-billing-pr-monitor`.
 
 Both die on reboot and nothing restarts them: the Tech-lead restarts them with the start commands above, as part
 of the [reboot procedure](../docs/reboot.md). After a configuration change, follow

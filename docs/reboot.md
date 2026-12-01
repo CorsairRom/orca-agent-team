@@ -69,7 +69,7 @@ Steps marked **HUMAN** need the human in the Orca UI.
      new Run needs no restart;
    - reads its mailbox;
    - restarts the PR monitor and the worker watch from its own chat, as
-     [`tools/README.md`](../tools/README.md#start) describes; expected: `tmux ls` lists both, and an alive check
+     [`tools/README.md`](../tools/README.md#start) describes; expected: `tmux -L <tmux prefix> ls` lists both, and an alive check
      with the Tech-lead's own sender arrives in its mailbox;
    - reconciles its inventory with what is alive (below);
    - echoes Ideas' token back in a `[Tech-lead] ready` message to Ideas, with its Run id and anything lost.
@@ -82,7 +82,7 @@ records every worktree, worker, tmux session and path it opens) with what is run
 
 ```bash
 . ~/.local/share/acme/stack.env
-tmux ls
+tmux -L "$TMUX_PREFIX" ls
 orca worktree list --json
 orca orchestration worker-list --run "$(cat "$TECH_LEAD_RUN_ID_FILE")" --json
 bash -c '. ~/.local/share/acme/stack.env; for ((i = 0; i < REPO_COUNT; i++)); do p="REPO_${i}_PATH"; git -C "${!p}" worktree list; done'
