@@ -312,7 +312,8 @@ smoke test; otherwise write `providers: []`.
 
 ### The monitors
 
-The Tech-lead's two long-lived scripts run in detached tmux sessions, so they survive its process:
+The Tech-lead's two long-lived scripts run in detached tmux sessions on their own tmux socket (`tmux -L <tmux prefix>`),
+inside a systemd user scope, so they survive its process and any `tmux kill-server` on the default socket:
 
 - the **PR monitor** polls `gh` for every repository of the config and sends one `[PR monitor] ...` message per
   poll with every change (new PR, state, review, comments);
@@ -324,7 +325,7 @@ Both send to the Tech-lead's Run, reading its id from the run-id file on every s
 The Tech-lead starts them from its own chat, on its first start and on every resume, so they send under its Orca
 identity ([gotchas](./gotchas.md#a-tmux-session-sends-under-the-identity-it-was-started-with)); the installing chat
 only checks them. Install, start, stop and log
-locations are in [`tools/README.md`](../tools/README.md). Expected: `tmux ls` lists `<tmux prefix>-pr-monitor` and
+locations are in [`tools/README.md`](../tools/README.md). Expected: `tmux -L <tmux prefix> ls` lists `<tmux prefix>-pr-monitor` and
 `<tmux prefix>-worker-watch`, and an alive check arrives in the Tech-lead's mailbox.
 
 ### Several teams on one stack
@@ -454,7 +455,7 @@ Follow [`docs/reboot.md`](./reboot.md).
 
 With the example stack `acme`. Steps marked **HUMAN** need the human in the Orca UI.
 
-1. Kill the tmux sessions `acme-pr-monitor` and `acme-worker-watch` ([stop and restart](../tools/README.md#stop-and-restart)).
+1. Kill the tmux sessions `acme-pr-monitor` and `acme-worker-watch` on the `acme` socket ([stop and restart](../tools/README.md#stop-and-restart)).
 2. Close the chats: Ideas, the Tech-lead and any worker chat.
 3. Remove the Ideas, Tech-lead and worker worktrees with
    `orca worktree rm --worktree path:<path> --force --delete-branch`, taking each

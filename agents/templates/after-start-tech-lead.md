@@ -80,10 +80,12 @@ Shell variables do not survive between Bash calls, so load it in each block. It 
    . <env file>
    orca_env=(); while IFS= read -r v; do orca_env+=(-e "$v"); done < <(env | grep "^ORCA_")
    [ -z "$TEAM_ID" ] || touch "$PR_MONITOR_BRANCHES_FILE"
-   tmux kill-session -t "$TMUX_PREFIX-pr-monitor" 2>/dev/null; tmux kill-session -t "$TMUX_PREFIX-worker-watch" 2>/dev/null
-   tmux new-session -d -s "$TMUX_PREFIX-pr-monitor"   "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\""
-   tmux new-session -d -s "$TMUX_PREFIX-worker-watch" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/worker-watch.sh\""
-   tmux ls
+   T="tmux -L $TMUX_PREFIX"
+   $T kill-session -t "$TMUX_PREFIX-pr-monitor" 2>/dev/null; $T kill-session -t "$TMUX_PREFIX-worker-watch" 2>/dev/null
+   systemd-run --user --scope --quiet --unit="$TMUX_PREFIX-monitors-$(date +%s)" \
+     $T new-session -d -s "$TMUX_PREFIX-pr-monitor" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\""
+   $T new-session -d -s "$TMUX_PREFIX-worker-watch" "${orca_env[@]}" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/worker-watch.sh\""
+   $T ls
    '
    ```
 
@@ -91,11 +93,11 @@ Shell variables do not survive between Bash calls, so load it in each block. It 
 
    ```bash
    . <env file>
-   tmux new-window -d -t "$TMUX_PREFIX-pr-monitor" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\" --notify 'alive check'"
+   tmux -L "$TMUX_PREFIX" new-window -d -t "$TMUX_PREFIX-pr-monitor" "STACK_ENV_FILE=\"$STACK_ENV_FILE\" \"$TEAM_REPO/tools/pr-monitor.sh\" --notify 'alive check'"
    sleep 5; tail -n 1 "$MONITOR_DIR/monitor.log"
    ```
 
-   Expected: `tmux ls` lists `$TMUX_PREFIX-pr-monitor` and `$TMUX_PREFIX-worker-watch`; the last line of `monitor.log`
+   Expected: `tmux -L "$TMUX_PREFIX" ls` lists `$TMUX_PREFIX-pr-monitor` and `$TMUX_PREFIX-worker-watch`; the last line of `monitor.log`
    is the send receipt; `[PR monitor] alive check` arrives in your mailbox. A named team (`$TEAM_ID` not empty)
    also has `$PR_MONITOR_BRANCHES_FILE`, empty until you cut its first integration branch. After step 6, check its sender with
    [Check the sender](../../tools/README.md#check-the-sender): it must be the same as your `[Tech-lead] ready`.
@@ -106,7 +108,7 @@ Shell variables do not survive between Bash calls, so load it in each block. It 
 
    ```bash
    . <env file>
-   tmux ls
+   tmux -L "$TMUX_PREFIX" ls
    orca worktree list --json
    orca orchestration worker-list --run "$(cat "$TECH_LEAD_RUN_ID_FILE")" --json
    bash -c '. <env file>; for ((i = 0; i < REPO_COUNT; i++)); do p="REPO_${i}_PATH"; git -C "${!p}" worktree list; done'

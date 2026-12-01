@@ -92,6 +92,20 @@ environment with `tmux new-session -e` ([start lines](../tools/README.md#start))
 the Tech-lead's ([Check the sender](../tools/README.md#check-the-sender)). Identify the source of a message by its
 subject prefix: `[PR monitor]`, `[Worker watch]`, `[Bootstrap]`.
 
+### A kill-server on the default tmux socket takes the monitors with it
+
+Every tmux session of a user on the default socket lives in one tmux server. When any process ends that server (a
+`tmux kill-server`, a script that cleans up tmux, or the end of the process tree that started it), every session on
+it ends at the same moment, the monitors included, and nothing reports it: PR changes simply stop arriving. Observed
+on 2026-12-01: the monitors stopped three times in one day. The third time they already ran inside a systemd user
+scope, and the journal shows every tmux pane scope ending at the same second, which points at the server, not at the
+starting chat.
+
+**What to do:** run the monitors on their own tmux socket, `tmux -L <tmux prefix>`, started inside a systemd user scope
+([start lines](../tools/README.md#start)). A kill-server on the default socket then leaves them running. Check them
+with `tmux -L <tmux prefix> ls`; a plain `tmux ls` does not list them. The Tech-lead checks they are alive at the
+start of every feature, not only on resume.
+
 ### A worker sends only within its coordinator's Run
 
 A dispatched worker's `send --to run:<another run>` is refused with `dispatch_run_mismatch`: a Dispatch belongs to
