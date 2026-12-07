@@ -3,8 +3,9 @@
 <!--
 Written by Ideas into the hub (<hub.strategy_file>), in language.artifacts, on the first feature of a stack whose
 hub has no strategy, with the product owner; kept current after that. It says how the product is built and why,
-not what one feature does: features live in PRDs (<prds dir>), decisions in <hub.decisions_file> or
-<hub.decisions_dir>. Ideas reads it with the scope, the PRDs, the decisions and the backlog before asking anything.
+not what one feature does: a feature's requirements live in <hub.requirements_dir>, the architecture decisions,
+which the tech lead writes, in <hub.decisions_file> or <hub.decisions_dir>. Ideas reads it with the scope, the PRDs,
+the decisions and the backlog before asking anything.
 -->
 
 - **Updated:** YYYY-MM-DD
@@ -48,8 +49,13 @@ Numbered. Each one is a choice, with the reason and what it rules out.
 | Document | Purpose |
 | --- | --- |
 | `<hub.scope_file>` | Context, vision, objectives, KPIs and phases |
-| `<hub.decisions_file>` or `<hub.decisions_dir>` | Architecture and product decisions |
+| `<hub.decisions_file>` or `<hub.decisions_dir>` | Architecture decisions |
 | `<hub.backlog_file>` | The backlog |
+| `<hub.requirements_dir>` | Requirements, use cases and user stories, one folder per phase or feature |
+| `<hub.discovery_dir>` | Discovery notes |
+| `<hub.design_dir>` | Data models and architecture design |
+| `<hub.open_questions_file>` | Questions to the product owner that stay open |
+| `<hub.client_material_dir>` | Material from the product owner and their users |
 
 ## Change history
 

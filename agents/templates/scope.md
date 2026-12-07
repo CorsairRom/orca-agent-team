@@ -3,9 +3,9 @@
 <!--
 Written by Ideas into the hub (<hub.scope_file>), in language.artifacts, on the first feature of a stack whose
 hub has no scope, with the product owner; kept current after that. It says what the product covers and in which
-phase; each feature of a phase gets a PRD (<prds dir>), and an idea outside the scope goes to the backlog
-(<hub.backlog_file>). Ideas reads it with the strategy, the PRDs, the decisions and the backlog before asking
-anything.
+phase; each feature of a phase gets its requirements, use cases and user stories (<hub.requirements_dir>/<phase>/),
+and an idea outside the scope goes to the backlog (<hub.backlog_file>), through the tech lead, its only writer.
+Ideas reads it with the strategy, the PRDs, the decisions and the backlog before asking anything.
 -->
 
 - **Updated:** YYYY-MM-DD
@@ -51,7 +51,7 @@ Indicative; a phase is refined when its requirements close.
 ### Phase 1 — <name>
 
 - **Status:** planned | in progress | done
-- **PRDs:** <the `<slug>` of each PRD in `<prds dir>`, or "none yet">
+- **Requirements:** <a link to `<hub.requirements_dir>/<phase>/requirements.md`, or "none yet">
 
 | # | What it includes |
 | --- | --- |

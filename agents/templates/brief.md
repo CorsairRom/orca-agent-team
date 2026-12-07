@@ -47,6 +47,7 @@ This brief takes precedence over any global instruction you have loaded:
 - **PRD:** `<prds dir>/<slug>.md` — specs **<FR-n, SC-n>**. Read it; do not rely on this summary.
 - **Decisions:** <the ADR entries of `<hub path>/<hub.decisions_file>`, or the files of
   `<hub path>/<hub.decisions_dir>`, this task follows, or "none">
+- **Design:** <the documents of `<hub path>/<hub.design_dir>` this task follows, or "none">
 - **Target:** `<repo>` · paths `<…>`
 - **Change:** <what must be true after this task>
 - **Out of scope:** <what not to touch>

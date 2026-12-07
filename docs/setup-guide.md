@@ -12,7 +12,7 @@ The rules themselves live in the documents below, and those win where they say m
 | [`agents/README.md`](../agents/README.md) | The operating manual: lifecycle, roles, delivery, quick path |
 | [`agents/team-conventions.md`](../agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](../agents/roles/) | One card per role: [Ideas](../agents/roles/ideas/SKILL.md), the [Tech-lead](../agents/roles/tech-lead/SKILL.md), the [reviewer](../agents/roles/reviewer/SKILL.md), [QA](../agents/roles/qa/SKILL.md) and one developer card per repository kind |
-| [`agents/templates/`](../agents/templates/) | PRD, strategy, scope, brief, worker report, test plan, and the after-start checklists of [Ideas](../agents/templates/after-start-ideas.md) and the [Tech-lead](../agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](../agents/templates/) | PRD, the project's documentation (strategy, scope, backlog, architecture decisions, requirements, use cases, user stories, discovery, open questions), brief, worker report, test plan, and the after-start checklists of [Ideas](../agents/templates/after-start-ideas.md) and the [Tech-lead](../agents/templates/after-start-tech-lead.md) |
 | [`tools/README.md`](../tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/delivery-model.md`](./delivery-model.md) | The default workflow: integration branches, work-unit PRs, who merges |
 | [`docs/gotchas.md`](./gotchas.md) | Known gotchas |
@@ -212,35 +212,44 @@ the monitor settings and the model and effort per role
 ([Writing the env file](../tools/README.md#writing-the-env-file)). The monitors, the bootstrap and both
 after-start checklists source it; no bash step reads the YAML.
 
-### Planning documents
+### Project documentation and PRDs
 
-The config's `hub` keys say where the hub keeps its planning documents: the decisions, the backlog, the strategy and
-the scope. Before the installing chat writes them, it inspects the hub repository: the documentation
-rules in its `AGENTS.md` or `CLAUDE.md`, its `docs/` tree, ADR or decisions files, a backlog, strategy or scope
-documents. It shows you how it maps each key to what exists, and the repository always wins
-([bootstrap step 2](../BOOTSTRAP_PROMPT.md#step-2-the-config)).
+The team writes two kinds of document, and keeps them apart:
+
+- **The PRD is not project documentation.** It is Ideas' internal hand-off to the Tech-lead, one `<slug>.md` per
+  feature in `PRDS_DIR`. For a new stack, the installing chat sets `stack.prds_dir` to the stack's folder,
+  `~/.local/share/<stack.id>/prd`, outside every repository. A stack without `stack.prds_dir`, such as one installed
+  before it, keeps its PRDs in the hub, in `hub.prds_dir`.
+- **The project's documentation** is what the team writes into the hub repository for the people of the project.
+  The config's `hub` keys say where each document lives. Before the installing chat writes them, it inspects the hub
+  repository: the documentation rules in its `AGENTS.md` or `CLAUDE.md`, its `docs/` tree, and every document of the
+  table below it finds. It shows you how it maps each key to what exists, and the repository always wins
+  ([bootstrap step 2](../BOOTSTRAP_PROMPT.md#step-2-the-config)).
 
 Only a hub with no documentation convention gets the team's numbered layout:
 
-| Document | Key | Path |
-| --- | --- | --- |
-| Strategy | `strategy_file` | `docs/01-strategy/strategy.md` |
-| Scope | `scope_file` | `docs/01-strategy/scope.md` |
-| Backlog | `backlog_file` | `docs/01-strategy/backlog.md` |
-| Decisions, ADR-001 to ADR-n in one file | `decisions_file` | `docs/01-strategy/architecture-decisions.md` |
+| Document | Written by, when | Key | Numbered layout | Template |
+| --- | --- | --- | --- | --- |
+| Strategy | Ideas, on the first feature, then kept current | `strategy_file` | `docs/01-strategy/strategy.md` | [strategy](../agents/templates/strategy.md) |
+| Scope | Ideas, on the first feature, then kept current | `scope_file` | `docs/01-strategy/scope.md` | [scope](../agents/templates/scope.md) |
+| Backlog, by origin, with a suggested classification | The Tech-lead, its only writer, at the close of every feature | `backlog_file` | `docs/01-strategy/backlog.md` | [backlog](../agents/templates/backlog.md) |
+| Architecture decisions, ADR-001 to ADR-n in one file | The Tech-lead, one entry per architecture decision | `decisions_file` | `docs/01-strategy/architecture-decisions.md` | [architecture decisions](../agents/templates/architecture-decisions.md) |
+| Discovery notes | Ideas, when it researches | `discovery_dir` | `docs/02-discovery/<YYYY-MM-DD>-<topic>.md` | [discovery](../agents/templates/discovery.md) |
+| Requirements: epics `E-nn` with functional requirements and business rules | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/requirements.md` | [requirements](../agents/templates/requirements.md) |
+| Use cases `UC-nn` | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/use-cases.md` | [use cases](../agents/templates/use-cases.md) |
+| User stories: narrative flows, then atomic `HU-nn` | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/user-stories.md` | [user stories](../agents/templates/user-stories.md) |
+| Architecture design: data models, diagrams | The Tech-lead, for a feature with a data model or an architecture design | `design_dir` | `docs/04-architecture-design/` | None: the documents already there set the shape |
+| Client material | People only: the agents read it and never write it | `client_material_dir` | `docs/05-client-material/` | None |
+| Open questions to the product owner, `P-NNN` | Ideas, when a question stays open | `open_questions_file` | `docs/06-preguntas-abiertas.md` | [open questions](../agents/templates/open-questions.md) |
 
-Nobody creates empty `02-*`, `04-*`, `05-*` or `06-*` folders. On the first feature, Ideas writes the strategy and
-the scope from [`agents/templates/strategy.md`](../agents/templates/strategy.md) and
-[`agents/templates/scope.md`](../agents/templates/scope.md), then keeps them current.
-
-`decisions_file` keeps every decision in one file and `decisions_dir` one file per decision; when both are set,
-`decisions_file` wins. A stack installed before these keys keeps its paths: the defaults of `prds_dir`,
-`decisions_dir` and `backlog_file` do not change, and the agents skip a document whose key is unset.
-
-**The PRD is not project documentation.** It is Ideas' internal hand-off to the Tech-lead, one `<slug>.md` per
-feature in `PRDS_DIR`. For a new stack, the installing chat sets `stack.prds_dir` to the stack's folder,
-`~/.local/share/<stack.id>/prd`, outside every repository. A stack without `stack.prds_dir`, such as one installed
-before it, keeps its PRDs in the hub, in `hub.prds_dir`.
+- **No empty folders.** No folder exists before its first document: its writer creates it with that document.
+- **Where it is committed.** Ideas writes on the feature's hub branch, which becomes the hub's `<target branch>`
+  ([Ideas card](../agents/roles/ideas/SKILL.md#prd-and-branch)). The Tech-lead writes the backlog, the decisions
+  and the design as hub notes ([Tech-lead card](../agents/roles/tech-lead/SKILL.md#project-documentation)). Every
+  document is in `language.artifacts`.
+- **Keys.** An agent skips a document whose key is unset. `decisions_file` keeps every decision in one file and
+  `decisions_dir` one file per decision; when both are set, `decisions_file` wins. A stack installed before these
+  keys keeps its paths: the defaults of `prds_dir`, `decisions_dir` and `backlog_file` do not change.
 
 ### Durable folders
 
@@ -279,7 +288,7 @@ repository: copy the folder if you want them kept elsewhere.
 | `<team dir>/stack.env`, `<tech-lead dir>/conventions.txt` | the chat that writes the env file | The env file and the conventions file ([Writing the env file](../tools/README.md#writing-the-env-file)) |
 | `<team dir>/monitors/` | the monitors | Their state and logs ([`tools/README.md`](../tools/README.md#logs-and-state)) |
 | `<team dir>/bootstrap/` | the installing chat | Its prompts and the worktree paths; it holds no secret |
-| `<prds dir>`, `~/.local/share/<stack.id>/prd/` for a new stack | Ideas | One PRD per feature, `<slug>.md`: Ideas' hand-off to the Tech-lead ([planning documents](#planning-documents)) |
+| `<prds dir>`, `~/.local/share/<stack.id>/prd/` for a new stack | Ideas | One PRD per feature, `<slug>.md`: Ideas' hand-off to the Tech-lead ([PRDs](#project-documentation-and-prds)) |
 
 ### Register the repositories
 
@@ -405,7 +414,7 @@ default one, with an empty id.
 | Per team | Shared by every team of the stack |
 | --- | --- |
 | `TEAM_DIR` and everything in it: env file, run-id files, briefs, reports, monitor state | The config file (`STACK_CONFIG_FILE`), models, conventions, languages |
-| The two hub worktrees, `Ideas-<team id>` and `Tech-lead-<team id>` | The hub repository and its decision folders, the PRD folder `PRDS_DIR` |
+| The two hub worktrees, `Ideas-<team id>` and `Tech-lead-<team id>` | The hub repository and its documentation, except the backlog; the PRD folder `PRDS_DIR` |
 | The Runs, the workers and their worktrees | The repositories of the stack and their clones |
 | The monitor sessions `<stack.id>-<team id>-*` and the PR branches file | The `gh` account the PR monitor polls with |
 | The backlog file, `BACKLOG-<team id>.md` by default, the inventory topic and Ideas' status topic | The Engram project and every role lesson |
@@ -471,10 +480,12 @@ The rules are in the [Ideas card](../agents/roles/ideas/SKILL.md). In short:
 
 - refines a request into a PRD from [`agents/templates/prd.md`](../agents/templates/prd.md), its internal hand-off
   to the Tech-lead, in `PRDS_DIR`: for a new stack the stack's folder, outside every repository;
-- writes the strategy and the scope where `hub.strategy_file` and `hub.scope_file` say, on the first feature of a
-  hub that lacks them, keeps them current, and reads them with the PRDs, decisions and backlog before asking
-  anything ([planning documents](#planning-documents));
-- records a decision as an ADR entry in `hub.decisions_file`, or as a file in `hub.decisions_dir`;
+- writes the project's documentation in the hub, where the `hub` keys say: the strategy and the scope on the first
+  feature of a hub that lacks them, kept current; the requirements, use cases and user stories of every feature,
+  from its PRD; discovery notes when it researches; the open questions to the product owner
+  ([project documentation](#project-documentation-and-prds));
+- reads the PRDs and the project's documentation before asking anything, including the architecture decisions, the
+  design and the backlog, which the Tech-lead writes;
 - quotes the product owner verbatim in the PRD's decision log;
 - researches with its own Claude subagents, read-only;
 - hands the PRD to the Tech-lead through the Tech-lead's Run, and never executes product work itself;
@@ -494,6 +505,9 @@ The rules are in the [Tech-lead card](../agents/roles/tech-lead/SKILL.md) and
   objective), and every worktree, worker, tmux session and path it opens, with where it lives, why, and when it is
   removed. Each worktree is removed when its PR merges.
 - **Conventions.** Every brief carries the config's `conventions:` list; a new project starts with none.
+- **Project documentation.** The backlog, one ADR entry per architecture decision, and the design of a feature with
+  a data model or an architecture design, where the `hub` keys say
+  ([project documentation](#project-documentation-and-prds)).
 - **Merges** follow the [delivery model](./delivery-model.md): by default the Tech-lead merges work units into
   integration branches once their checks pass, and only the product owner merges into a main branch.
 
@@ -501,10 +515,12 @@ The rules are in the [Tech-lead card](../agents/roles/tech-lead/SKILL.md) and
 
 The default workflow; the [delivery model](./delivery-model.md) explains it and the `delivery:` keys that change it.
 
-1. **PRD.** Ideas writes it in `PRDS_DIR` and hands it over.
+1. **PRD and requirements.** Ideas writes the PRD in `PRDS_DIR`, then the feature's requirements, use cases and
+   user stories in the hub, and hands the PRD over.
 2. **Contract**, for a wide feature: a reader worker writes the contract with file ownership. Before this, the
    Tech-lead fetches every target repository and cuts the integration branches from the fresh main branch
-   ([delivery model](./delivery-model.md#no-work-starts-on-a-stale-base)).
+   ([delivery model](./delivery-model.md#no-work-starts-on-a-stale-base)). Each architecture decision becomes an
+   ADR entry, and a data model or an architecture design a document in `hub.design_dir`.
 3. **Work units**, one worker and one worktree each, each a PR into its repository's integration branch. In
    parallel only under the conditions of the [delivery model](./delivery-model.md#the-team-and-its-lanes).
 4. **Independent reviewer** ([card](../agents/roles/reviewer/SKILL.md)): per unit for every high-risk unit, with

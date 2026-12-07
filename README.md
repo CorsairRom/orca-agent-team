@@ -14,7 +14,7 @@ ready for a first request.
 
 | Role | What it is | What it does |
 | --- | --- | --- |
-| **Ideas** | A permanent Claude Code chat in Orca, in the hub repository's "Ideas" worktree | The only agent the product owner talks to. Refines a request into a PRD (or a reasoned discard), researches read-only, brings the product owner one decision at a time, and hands the work to the Tech-lead |
+| **Ideas** | A permanent Claude Code chat in Orca, in the hub repository's "Ideas" worktree | The only agent the product owner talks to. Refines a request into a PRD (or a reasoned discard), writes the project's requirements, use cases and user stories from it, researches read-only, brings the product owner one decision at a time, and hands the PRD to the Tech-lead |
 | **Tech-lead** | A permanent Claude Code chat in Orca, in the hub's "Tech-lead" worktree, a child of "Ideas" | Triages the work, writes one brief per work unit, starts one supervised worker per unit, merges work units as the [delivery model](./docs/delivery-model.md) says, runs the monitors, and reports to Ideas. It never asks the product owner directly |
 | **Workers** | Orca supervised workers (`orca orchestration worker-start`), one per work unit, in their own worktree | Developers per repository kind, an independent reviewer, QA. Each reads its brief, works, and reports once with `worker_done` |
 
@@ -92,7 +92,7 @@ setup ([providers](./docs/providers.md)).
 
 3. Answer its questions. The chat asks for the stack's config file, which the hub repository keeps by default at
    `<hub path>/agents/stack.yaml`. When there is none yet, the chat builds it with you: the stack id, the
-   repositories of the stack, the languages and the models, and where the hub keeps its planning documents, and
+   repositories of the stack, the languages and the models, and where the hub keeps the project's documentation, and
    writes it where you choose. Approve the permission
    prompts the Agent Dashboard shows, and log in to `gh` or Claude Code if it asks.
 4. At the end, the Ideas chat and the Tech-lead chat are open in the hub repository, each with its own Run, the
@@ -132,8 +132,8 @@ Everything stack-specific lives in the stack's config file, whose absolute path 
 | Section | What it sets |
 | --- | --- |
 | `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display; `prds_dir`, set by the bootstrap for a new stack, keeps the PRDs, Ideas' internal hand-off to the Tech-lead, in that tree instead of the hub |
-| `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the planning documents are kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
-| `hub` | Where the hub keeps decisions, the backlog, the strategy and the scope, and the PRDs of a stack without `stack.prds_dir`. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([planning documents](./docs/setup-guide.md#planning-documents)) |
+| `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the project's documentation is kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
+| `hub` | Where the hub keeps the project's documentation, which the team writes: strategy, scope, backlog, architecture decisions, requirements, use cases and user stories, discovery notes, design, client material and open questions; and the PRDs of a stack without `stack.prds_dir`. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([project documentation](./docs/setup-guide.md#project-documentation-and-prds)) |
 | `delivery` | The switches of the default workflow ([delivery model](./docs/delivery-model.md)) |
 | `conventions` | Free-form team rules the Tech-lead passes into every brief; a new project starts with none |
 | `memory` | The Engram project key every chat uses, and the topic prefix |
@@ -161,7 +161,7 @@ the monitors from its own chat ([start lines](./tools/README.md#start)). A new r
 | [`agents/README.md`](./agents/README.md) | The operating manual: lifecycle, roles, delivery, links to every card and template |
 | [`agents/team-conventions.md`](./agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](./agents/roles/) | One card per role |
-| [`agents/templates/`](./agents/templates/) | PRD, strategy, scope, brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](./agents/templates/) | PRD, the project's documentation (strategy, scope, backlog, architecture decisions, requirements, use cases, user stories, discovery, open questions), brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
 | [`tools/`](./tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/setup-guide.md`](./docs/setup-guide.md) | The setup guide, step by step, with the reasons |
 | [`docs/reboot.md`](./docs/reboot.md) | What to do after a reboot or when a chat is reopened |

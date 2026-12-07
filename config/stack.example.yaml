@@ -29,8 +29,8 @@ stack:
 #   remote:      the GitHub repository as owner/repo; the PR monitor polls it
 #   main_branch: the branch features finally land on (main here; some teams use develop)
 #   kind:        one of hub | frontend | backend | docs | infra | other
-# Exactly one repository has kind hub: the Ideas and Tech-lead chats live in it, and it keeps the planning
-# documents (see hub: below). The other kinds select which worker role card applies to a repository.
+# Exactly one repository has kind hub: the Ideas and Tech-lead chats live in it, and it keeps the project's
+# documentation (see hub: below). The other kinds select which worker role card applies to a repository.
 repos:
   - name: acme-hub
     path: ~/src/acme/acme-hub
@@ -40,29 +40,44 @@ repos:
   - { name: acme-web, path: ~/src/acme/acme-web, remote: acme-org/acme-web, main_branch: main, kind: frontend }
   - { name: acme-api, path: ~/src/acme/acme-api, remote: acme-org/acme-api, main_branch: main, kind: backend }
 
-# Where the hub repository keeps its planning documents, as paths relative to the hub's local clone.
-# The bootstrap maps these keys to the documentation the hub already has, and the hub always wins. Only for a hub
-# with no documentation convention does it write the team's numbered layout (docs/setup-guide.md, "Planning
-# documents"):
+# Where the hub repository keeps the project's documentation, which the team writes, as paths relative to the hub's
+# local clone; the PRDs are not part of it (stack.prds_dir above). The bootstrap maps these keys to the
+# documentation the hub already has, and the hub always wins. Only for a hub with no documentation convention does
+# it write the team's numbered layout (docs/setup-guide.md, "Project documentation and PRDs"):
 #   strategy_file: docs/01-strategy/strategy.md
 #   scope_file: docs/01-strategy/scope.md
 #   backlog_file: docs/01-strategy/backlog.md
 #   decisions_file: docs/01-strategy/architecture-decisions.md
-# Every key is optional; prds_dir, decisions_dir and backlog_file default to the values below.
+#   discovery_dir: docs/02-discovery
+#   requirements_dir: docs/03-requirements
+#   design_dir: docs/04-architecture-design
+#   client_material_dir: docs/05-client-material
+#   open_questions_file: docs/06-preguntas-abiertas.md
+# Every key is optional; prds_dir, decisions_dir and backlog_file default to the values below, and the agents skip
+# a document whose key is unset. The templates are in agents/templates/.
 hub:
   # Product requirement documents, one file per feature, when stack.prds_dir is unset: a stack installed before
   # stack.prds_dir keeps its PRDs here.
   prds_dir: docs/prd
-  # Architecture and product decision records, one file per decision.
+  # Architecture decision records, one file per decision. The Tech-lead writes them.
   decisions_dir: docs/decisions
-  # The backlog file.
+  # The backlog file, by origin, with a suggested classification. The Tech-lead is its only writer.
   backlog_file: BACKLOG.md
-  # Every decision in one file, as entries ADR-001 to ADR-n. When set, it wins over decisions_dir.
+  # Every architecture decision in one file, as entries ADR-001 to ADR-n. When set, it wins over decisions_dir.
   # decisions_file: docs/decisions.md
-  # The strategy and the scope, from agents/templates/strategy.md and agents/templates/scope.md. The agents skip a
-  # document whose key is unset.
+  # The strategy and the scope. Ideas writes them.
   # strategy_file: docs/strategy.md
   # scope_file: docs/scope.md
+  # One folder per phase or feature, with requirements.md, use-cases.md and user-stories.md. Ideas writes them.
+  # requirements_dir: docs/requirements
+  # Discovery notes, one <YYYY-MM-DD>-<topic>.md per research. Ideas writes them.
+  # discovery_dir: docs/discovery
+  # Data models and architecture design. The Tech-lead writes them.
+  # design_dir: docs/design
+  # Material from the product owner and their users. People add it; the agents only read it.
+  # client_material_dir: docs/client-material
+  # The questions to the product owner that stay open. Ideas writes them.
+  # open_questions_file: docs/open-questions.md
 
 # The template's default workflow. Every key is optional; the values below are the defaults.
 delivery:
