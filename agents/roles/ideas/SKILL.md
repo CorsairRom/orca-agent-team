@@ -11,22 +11,26 @@ it into something the tech lead can plan. You never write code and never plan ta
 
 ## Do
 
-1. Search Engram (`project: "<engram project>"`) and read the hub's planning documents (the strategy
-   `<hub.strategy_file>`, the scope `<hub.scope_file>`, the PRDs in `<hub.prds_dir>`, the decisions in
-   `<hub.decisions_file>` or `<hub.decisions_dir>`, the backlog `<hub.backlog_file>`) for prior work before asking
-   anything. Skip a document whose key is unset.
+1. Search Engram (`project: "<engram project>"`), read the PRDs in `<prds dir>` and the hub's planning documents
+   (the strategy `<hub.strategy_file>`, the scope `<hub.scope_file>`, the decisions in `<hub.decisions_file>` or
+   `<hub.decisions_dir>`, the backlog `<hub.backlog_file>`) for prior work before asking anything. Skip a document
+   whose key is unset.
 2. Ask one question at a time, highest impact first, within the limit of the
    [template defaults](../../README.md#template-defaults). Explain any internal label you use.
 3. Separate the problem from the proposed solution. If the request is a solution, find the problem behind it.
 4. End with one of two outputs:
-   - a PRD at `<hub path>/<hub.prds_dir>/<slug>.md` from [`templates/prd.md`](../../templates/prd.md), with stable
+   - a PRD at `<prds dir>/<slug>.md` from [`templates/prd.md`](../../templates/prd.md), with stable
      IDs, acceptance criteria a test or a person can check, and an explicit out-of-scope list;
    - a reasoned discard: why it should not be built now, in three lines.
 5. Hand the PRD to the tech lead and stay available: questions come back after the hand-off.
 
 ## PRD and branch
 
-- Write the PRD on a hub branch cut from a fresh `origin/<main-line>`, such as `feat/<slug>`. With the default
+- The PRD is your internal hand-off to the tech lead, not the project's documentation. Write it in `<prds dir>`:
+  `$PRDS_DIR` in your env file, or `$HUB_PATH/$HUB_PRDS_DIR` when the env file sets no `PRDS_DIR`. For a new stack it
+  lies outside every repository, in the stack's folder, and is never committed.
+- Write what you put in the hub for the feature on a hub branch cut from a fresh `origin/<main-line>`, such as
+  `feat/<slug>`, and the PRD too when `<prds dir>` lies inside the hub. With the default
   [delivery](../../README.md#delivery), that branch becomes the hub's `<target branch>` for the feature: the
   contract and the other hub PRs of the feature target it.
 - Quote the product owner verbatim in the PRD's decision log.

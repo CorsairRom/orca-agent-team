@@ -3,7 +3,7 @@
 <!--
 Written by Ideas into the hub (<hub.strategy_file>), in language.artifacts, on the first feature of a stack whose
 hub has no strategy, with the product owner; kept current after that. It says how the product is built and why,
-not what one feature does: features live in PRDs (<hub.prds_dir>), decisions in <hub.decisions_file> or
+not what one feature does: features live in PRDs (<prds dir>), decisions in <hub.decisions_file> or
 <hub.decisions_dir>. Ideas reads it with the scope, the PRDs, the decisions and the backlog before asking anything.
 -->
 
@@ -49,7 +49,6 @@ Numbered. Each one is a choice, with the reason and what it rules out.
 | --- | --- |
 | `<hub.scope_file>` | Context, vision, objectives, KPIs and phases |
 | `<hub.decisions_file>` or `<hub.decisions_dir>` | Architecture and product decisions |
-| `<hub.prds_dir>` | One PRD per feature |
 | `<hub.backlog_file>` | The backlog |
 
 ## Change history

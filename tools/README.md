@@ -61,6 +61,7 @@ the default team ([teams](#teams)).
 | `<team id>` | Empty, or lowercase letters, digits and hyphens only (`[a-z0-9-]+`) |
 | `stack.id` | Required; lowercase letters, digits and hyphens only (`[a-z0-9-]+`) |
 | `stack.name` | Required; a non-empty string |
+| `stack.prds_dir` | Optional; an absolute path, or one starting with `~` |
 | `repos` | Required; a non-empty list of mappings; exactly one entry with `kind: hub`; no two entries with the same `name` |
 | `repos[i].name`, `.path`, `.main_branch` | Required; non-empty strings |
 | `repos[i].remote` | Required; a GitHub `owner/repo`, matching `[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+` |
@@ -108,6 +109,7 @@ who fills it, is in the [placeholder table](../agents/README.md#placeholders).
 | `HUB_NAME`, `HUB_PATH`, `HUB_REMOTE`, `HUB_MAIN_BRANCH` | `name`, `path`, `remote` and `main_branch` of the repository of kind `hub` |
 | `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | `hub.prds_dir`, `hub.decisions_dir`, `hub.backlog_file`, relative to `HUB_PATH`; default `docs/prd`, `docs/decisions`, `BACKLOG.md`. A named team inserts `-<team id>` before the extension of the backlog file, such as `BACKLOG-<team id>.md`: each Tech-lead is the only writer of its own backlog |
 | `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE`, `HUB_DECISIONS_FILE` | `hub.strategy_file`, `hub.scope_file`, `hub.decisions_file`, relative to `HUB_PATH`; default empty, and the agents skip a document whose key is empty. `HUB_DECISIONS_FILE` keeps every decision in one file (ADR-001 to ADR-n); when it is set, it wins and `HUB_DECISIONS_DIR` is not used |
+| `PRDS_DIR` | `stack.prds_dir`, with `<home>` for a leading `~`, such as `<home>/.local/share/<stack.id>/prd`: the folder of the PRDs, Ideas' internal hand-off to the Tech-lead, outside the project's documentation. When it is unset, `<HUB_PATH>/<HUB_PRDS_DIR>`: a stack installed before `stack.prds_dir` keeps its PRDs in the hub |
 | `DELIVERY_INTEGRATION_BRANCH_PER_FEATURE`, `DELIVERY_OWNER_MERGES_MAIN` | `delivery.integration_branch_per_feature`, `delivery.owner_merges_main`: `true` or `false`; default `true` |
 | `REPO_COUNT` | The number of entries of `repos` |
 | `REPO_<i>_NAME`, `REPO_<i>_PATH`, `REPO_<i>_REMOTE`, `REPO_<i>_MAIN_BRANCH`, `REPO_<i>_KIND` | The five keys of `repos[<i>]`, for every `<i>` from `0` to `REPO_COUNT - 1` |
@@ -138,7 +140,7 @@ quotes; an empty file when the list is empty or missing. The Tech-lead pastes it
 **4. Read back.** Run, with the path you wrote:
 
 ```bash
-bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO STACK_CONFIG_FILE HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE HUB_STRATEGY_FILE HUB_SCOPE_FILE HUB_DECISIONS_FILE REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
+bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO STACK_CONFIG_FILE HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE HUB_STRATEGY_FILE HUB_SCOPE_FILE HUB_DECISIONS_FILE PRDS_DIR REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
   for ((i = 0; i < REPO_COUNT; i++)); do p="REPO_${i}_PATH"; r="REPO_${i}_REMOTE"; k="REPO_${i}_KIND"; printf "%s %s %s\n" "${!k}" "${!r}" "${!p}"; done
   for ((i = 0; i < PROVIDER_COUNT; i++)); do a="PROVIDER_${i}_AGENT"; m="PROVIDER_${i}_MODEL"; t="PROVIDER_${i}_TAKES"; printf "provider %s model=%s takes=%s\n" "${!a}" "${!m}" "${!t}"; done
   cat "$CONVENTIONS_FILE"' _ <TEAM_DIR>/stack.env
@@ -146,9 +148,10 @@ bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV
 
 **Expected:** the file sources with no error; every value matches `<config file>` and `<team id>`, and
 `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE` and `HUB_DECISIONS_FILE` are empty when the config leaves them out; every path
-is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `STACK_CONFIG_FILE`, `HUB_PATH`, the repositories and the
-`HUB_*_FILE` values, which are relative to `HUB_PATH`; one line per repository and one per provider; the conventions
-file holds the `conventions` list. On a mismatch, fix the
+is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `STACK_CONFIG_FILE`, `HUB_PATH`, `PRDS_DIR` (under
+`STACK_DIR`, or in the hub when `stack.prds_dir` is unset), the repositories and the `HUB_*_FILE` values, which are
+relative to `HUB_PATH`; one line per repository and one per provider; the conventions file holds the `conventions`
+list. On a mismatch, fix the
 file and read it back again. Then show the human the output.
 
 Edit the configuration, not these two files: they are written again after every config change.
@@ -161,6 +164,9 @@ An env file without `STACK_CONFIG_FILE` keeps working: nothing at run time reads
 
 An env file without `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE` and `HUB_DECISIONS_FILE` keeps working: the agents skip the
 strategy and the scope, and keep decisions in `HUB_DECISIONS_DIR`.
+
+An env file without `PRDS_DIR` keeps working: the agents read and write the PRDs in `$HUB_PATH/$HUB_PRDS_DIR`, as
+before. Its next rewrite records that folder as `PRDS_DIR`, unless the config sets `stack.prds_dir`.
 
 ## How the monitors read their settings
 
@@ -407,7 +413,8 @@ two large features do not share one product-owner queue or one Tech-lead context
   example in these docs shows.
 - **A named team** has a `<team id>` such as `billing`. Everything that belongs to one team is derived from it:
   `TEAM_DIR`, the worktree names, `TMUX_PREFIX`, `INVENTORY_TOPIC`, `IDEAS_STATUS_TOPIC` and the backlog file. The stack's
-  config file (`STACK_CONFIG_FILE`), the Engram project and the hub's PRD and decision folders stay shared.
+  config file (`STACK_CONFIG_FILE`), the Engram project, the PRD folder (`PRDS_DIR`) and the hub's decision folders
+  stay shared.
 
 The PR monitor polls with `--author`, which is the same `gh` account for every team. So a Tech-lead that is not
 alone on the stack keeps `PR_MONITOR_BRANCHES_FILE`: the feature branches its PRs target or come from, one per
@@ -421,8 +428,8 @@ nothing. A team whose file does not exist sees every PR of the account, as befor
 - **shellcheck** v0.11.0 and `bash -n` on `tools/*.sh`. Run them locally with `shellcheck tools/*.sh`.
 - **Example config**: yq v4.54.1, downloaded on the runner only, checks that `config/stack.example.yaml` parses,
   has exactly one repository of kind `hub`, and has every key the [env file table](#writing-the-env-file) maps,
-  except the optional `hub.strategy_file`, `hub.scope_file` and `hub.decisions_file`, which the example leaves
-  commented out and CI does not check.
+  except the optional `stack.prds_dir`, `hub.strategy_file`, `hub.scope_file` and `hub.decisions_file`, which the
+  example leaves commented out and CI does not check.
   It also checks `providers`: each entry has `agent`, `model` and `takes`, and every `takes` value is one of
   `explore`, `docs-draft`, `mechanical` and `senior`.
   Nothing validates a config locally: the chat that writes the env file does.

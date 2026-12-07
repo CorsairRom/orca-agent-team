@@ -131,9 +131,9 @@ Everything stack-specific lives in the stack's config file, whose absolute path 
 
 | Section | What it sets |
 | --- | --- |
-| `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display |
+| `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display; `prds_dir`, set by the bootstrap for a new stack, keeps the PRDs, Ideas' internal hand-off to the Tech-lead, in that tree instead of the hub |
 | `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the planning documents are kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
-| `hub` | Where the hub keeps PRDs, decisions, the backlog, the strategy and the scope. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([planning documents](./docs/setup-guide.md#planning-documents)) |
+| `hub` | Where the hub keeps decisions, the backlog, the strategy and the scope, and the PRDs of a stack without `stack.prds_dir`. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([planning documents](./docs/setup-guide.md#planning-documents)) |
 | `delivery` | The switches of the default workflow ([delivery model](./docs/delivery-model.md)) |
 | `conventions` | Free-form team rules the Tech-lead passes into every brief; a new project starts with none |
 | `memory` | The Engram project key every chat uses, and the topic prefix |

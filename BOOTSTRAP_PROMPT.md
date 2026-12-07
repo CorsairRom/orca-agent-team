@@ -133,11 +133,10 @@ is the human's decision.
 **Then the planning documents** ([planning documents](./docs/setup-guide.md#planning-documents)). Before you write
 `hub`, inspect the hub repository with the file tool: the documentation rules in its `AGENTS.md` or `CLAUDE.md`,
 the existing `docs/` tree, ADR or decisions files, a backlog, and strategy or scope documents. Map each `hub` key to
-what exists: `prds_dir`, `backlog_file`, `strategy_file`, `scope_file`, and `decisions_file` (every decision in one
-file) or `decisions_dir` (one file per decision). Show the human the mapping, key by key, with the path you found
-for each; the repository always wins. Where the hub has nothing for a key, propose a path that follows its
-convention; the human may leave `strategy_file`, `scope_file` or `decisions_file` out, and the agents then skip that
-document.
+what exists: `backlog_file`, `strategy_file`, `scope_file`, and `decisions_file` (every decision in one file) or
+`decisions_dir` (one file per decision). Show the human the mapping, key by key, with the path you found for each;
+the repository always wins. Where the hub has nothing for a key, propose a path that follows its convention; the
+human may leave `strategy_file`, `scope_file` or `decisions_file` out, and the agents then skip that document.
 
 Only when the hub has no documentation convention, use the team's numbered layout:
 
@@ -147,7 +146,10 @@ Only when the hub has no documentation convention, use the team's numbered layou
 | `scope_file` | `docs/01-strategy/scope.md` |
 | `backlog_file` | `docs/01-strategy/backlog.md` |
 | `decisions_file` | `docs/01-strategy/architecture-decisions.md`, with ADR-001 to ADR-n in one file |
-| `prds_dir` | `docs/03-requirements`, with one PRD per feature at `<slug>.md` |
+
+The PRDs are not project documentation: they are Ideas' internal hand-off to the Tech-lead. Write
+`stack.prds_dir: ~/.local/share/<stack.id>/prd`, with the stack id of question 1, and remove `hub.prds_dir`, which
+only a stack without `stack.prds_dir` uses. Show it with the mapping.
 
 You create no document and no folder: Ideas writes each document when it first needs it, and nobody creates empty
 `02-*`, `04-*`, `05-*` or `06-*` folders. Write every key of `hub` the human confirmed explicitly into the config,
@@ -166,7 +168,8 @@ validates the config first: when it finds a problem, tell the human every proble
 with the human, and run this step again.
 
 **Expected:** its read-back shows `TEAM_ID` and `TEAM_DIR` for the chosen team, `STACK_CONFIG_FILE` equal to
-`<config file>`, `HUB_PATH` as an absolute path, `REPO_COUNT` equal to the number of repositories,
+`<config file>`, `HUB_PATH` as an absolute path, `PRDS_DIR` equal to `<STACK_DIR>/prd` for a new stack, or
+to the hub's PRD folder for a config without `stack.prds_dir`, `REPO_COUNT` equal to the number of repositories,
 the model and effort of Ideas and the Tech-lead, and one line per repository.
 
 Shell variables do not survive between Bash calls, so every later bash block starts by sourcing the env file:

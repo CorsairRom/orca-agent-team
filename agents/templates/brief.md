@@ -44,7 +44,7 @@ This brief takes precedence over any global instruction you have loaded:
 
 ## Task
 
-- **PRD:** `<hub path>/<hub.prds_dir>/<slug>.md` — specs **<FR-n, SC-n>**. Read it; do not rely on this summary.
+- **PRD:** `<prds dir>/<slug>.md` — specs **<FR-n, SC-n>**. Read it; do not rely on this summary.
 - **Decisions:** <the ADR entries of `<hub path>/<hub.decisions_file>`, or the files of
   `<hub path>/<hub.decisions_dir>`, this task follows, or "none">
 - **Target:** `<repo>` · paths `<…>`

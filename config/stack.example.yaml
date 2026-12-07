@@ -17,6 +17,10 @@ stack:
   id: acme
   # Display name, used in messages and documents.
   name: "ACME platform"
+  # The folder of the PRDs: Ideas' internal hand-off to the Tech-lead, kept out of the project's documentation. An
+  # absolute path, or one starting with ~. The bootstrap writes ~/.local/share/<id>/prd for a new stack. When it is
+  # unset, the PRDs stay in the hub, in hub.prds_dir below, as for a stack installed before this key.
+  # prds_dir: ~/.local/share/acme/prd
 
 # Every repository of the stack. Each entry needs all five keys.
 #   name:        the repository's display name in Orca: the clone's folder name; the bootstrap reads it back
@@ -44,10 +48,10 @@ repos:
 #   scope_file: docs/01-strategy/scope.md
 #   backlog_file: docs/01-strategy/backlog.md
 #   decisions_file: docs/01-strategy/architecture-decisions.md
-#   prds_dir: docs/03-requirements
 # Every key is optional; prds_dir, decisions_dir and backlog_file default to the values below.
 hub:
-  # Product requirement documents, one file per feature.
+  # Product requirement documents, one file per feature, when stack.prds_dir is unset: a stack installed before
+  # stack.prds_dir keeps its PRDs here.
   prds_dir: docs/prd
   # Architecture and product decision records, one file per decision.
   decisions_dir: docs/decisions

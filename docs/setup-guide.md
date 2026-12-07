@@ -214,8 +214,8 @@ after-start checklists source it; no bash step reads the YAML.
 
 ### Planning documents
 
-The config's `hub` keys say where the hub keeps its planning documents: the PRDs, the decisions, the backlog, the
-strategy and the scope. Before the installing chat writes them, it inspects the hub repository: the documentation
+The config's `hub` keys say where the hub keeps its planning documents: the decisions, the backlog, the strategy and
+the scope. Before the installing chat writes them, it inspects the hub repository: the documentation
 rules in its `AGENTS.md` or `CLAUDE.md`, its `docs/` tree, ADR or decisions files, a backlog, strategy or scope
 documents. It shows you how it maps each key to what exists, and the repository always wins
 ([bootstrap step 2](../BOOTSTRAP_PROMPT.md#step-2-the-config)).
@@ -228,7 +228,6 @@ Only a hub with no documentation convention gets the team's numbered layout:
 | Scope | `scope_file` | `docs/01-strategy/scope.md` |
 | Backlog | `backlog_file` | `docs/01-strategy/backlog.md` |
 | Decisions, ADR-001 to ADR-n in one file | `decisions_file` | `docs/01-strategy/architecture-decisions.md` |
-| PRDs, one per feature | `prds_dir` | `docs/03-requirements/<slug>.md` |
 
 Nobody creates empty `02-*`, `04-*`, `05-*` or `06-*` folders. On the first feature, Ideas writes the strategy and
 the scope from [`agents/templates/strategy.md`](../agents/templates/strategy.md) and
@@ -237,6 +236,11 @@ the scope from [`agents/templates/strategy.md`](../agents/templates/strategy.md)
 `decisions_file` keeps every decision in one file and `decisions_dir` one file per decision; when both are set,
 `decisions_file` wins. A stack installed before these keys keeps its paths: the defaults of `prds_dir`,
 `decisions_dir` and `backlog_file` do not change, and the agents skip a document whose key is unset.
+
+**The PRD is not project documentation.** It is Ideas' internal hand-off to the Tech-lead, one `<slug>.md` per
+feature in `PRDS_DIR`. For a new stack, the installing chat sets `stack.prds_dir` to the stack's folder,
+`~/.local/share/<stack.id>/prd`, outside every repository. A stack without `stack.prds_dir`, such as one installed
+before it, keeps its PRDs in the hub, in `hub.prds_dir`.
 
 ### Durable folders
 
@@ -253,12 +257,14 @@ layout ([several teams](#several-teams-on-one-stack)):
 │                             briefs/, reports/, pr-bodies/
 ├── monitors/                 MONITOR_DIR: state and logs of both monitors
 ├── bootstrap/                BOOTSTRAP_DIR: the installing chat's files
+├── prd/                      PRDS_DIR of a new stack: one PRD per feature, shared by every team of the stack
 └── teams/<team id>/          TEAM_DIR of a named team: its own stack.env, ideas/, tech-lead/, monitors/, bootstrap/
 ```
 
 The installing chat creates the folders in
 [bootstrap step 5](../BOOTSTRAP_PROMPT.md#step-5-create-the-durable-folders-the-engram-project-and-the-two-hub-worktrees);
-the monitors create `monitors/` themselves.
+the monitors create `monitors/` themselves, and Ideas creates `prd/` with its first PRD. The PRDs live in no
+repository: copy the folder if you want them kept elsewhere.
 
 | Path | Owner | Holds |
 | --- | --- | --- |
@@ -273,6 +279,7 @@ the monitors create `monitors/` themselves.
 | `<team dir>/stack.env`, `<tech-lead dir>/conventions.txt` | the chat that writes the env file | The env file and the conventions file ([Writing the env file](../tools/README.md#writing-the-env-file)) |
 | `<team dir>/monitors/` | the monitors | Their state and logs ([`tools/README.md`](../tools/README.md#logs-and-state)) |
 | `<team dir>/bootstrap/` | the installing chat | Its prompts and the worktree paths; it holds no secret |
+| `<prds dir>`, `~/.local/share/<stack.id>/prd/` for a new stack | Ideas | One PRD per feature, `<slug>.md`: Ideas' hand-off to the Tech-lead ([planning documents](#planning-documents)) |
 
 ### Register the repositories
 
@@ -398,7 +405,7 @@ default one, with an empty id.
 | Per team | Shared by every team of the stack |
 | --- | --- |
 | `TEAM_DIR` and everything in it: env file, run-id files, briefs, reports, monitor state | The config file (`STACK_CONFIG_FILE`), models, conventions, languages |
-| The two hub worktrees, `Ideas-<team id>` and `Tech-lead-<team id>` | The hub repository, its PRD and decision folders |
+| The two hub worktrees, `Ideas-<team id>` and `Tech-lead-<team id>` | The hub repository and its decision folders, the PRD folder `PRDS_DIR` |
 | The Runs, the workers and their worktrees | The repositories of the stack and their clones |
 | The monitor sessions `<stack.id>-<team id>-*` and the PR branches file | The `gh` account the PR monitor polls with |
 | The backlog file, `BACKLOG-<team id>.md` by default, the inventory topic and Ideas' status topic | The Engram project and every role lesson |
@@ -462,8 +469,8 @@ they send no heartbeats. The Tech-lead answers a question with
 
 The rules are in the [Ideas card](../agents/roles/ideas/SKILL.md). In short:
 
-- refines a request into a PRD from [`agents/templates/prd.md`](../agents/templates/prd.md), in the hub, where
-  `hub.prds_dir` says;
+- refines a request into a PRD from [`agents/templates/prd.md`](../agents/templates/prd.md), its internal hand-off
+  to the Tech-lead, in `PRDS_DIR`: for a new stack the stack's folder, outside every repository;
 - writes the strategy and the scope where `hub.strategy_file` and `hub.scope_file` say, on the first feature of a
   hub that lacks them, keeps them current, and reads them with the PRDs, decisions and backlog before asking
   anything ([planning documents](#planning-documents));
@@ -494,7 +501,7 @@ The rules are in the [Tech-lead card](../agents/roles/tech-lead/SKILL.md) and
 
 The default workflow; the [delivery model](./delivery-model.md) explains it and the `delivery:` keys that change it.
 
-1. **PRD.** Ideas writes it in the hub and hands it over.
+1. **PRD.** Ideas writes it in `PRDS_DIR` and hands it over.
 2. **Contract**, for a wide feature: a reader worker writes the contract with file ownership. Before this, the
    Tech-lead fetches every target repository and cuts the integration branches from the fresh main branch
    ([delivery model](./delivery-model.md#no-work-starts-on-a-stale-base)).
@@ -525,7 +532,7 @@ With the example stack `acme`. Steps marked **HUMAN** need the human in the Orca
    `orca worktree rm --worktree path:<path> --force --delete-branch`, taking each
    path from `orca worktree list`. `--delete-branch` deletes a local branch Orca can prove is merged and keeps any
    other ([gotchas](./gotchas.md#orca-worktree-rm-keeps-the-branch)).
-4. Remove `~/.local/share/acme/`.
+4. Remove `~/.local/share/acme/`, and with it the PRDs of `prd/`; copy them first if you want to keep them.
 5. Optionally, only to drop the memory: `engram delete project <memory.engram_project> --hard`. Small 0-observation
    projects named after worktrees may also exist ([gotchas](./gotchas.md#engram-may-create-small-projects-named-after-worktrees)).
 6. **HUMAN:** remove each repository from Orca's sidebar, because the minimum Orca version has no CLI command for it.

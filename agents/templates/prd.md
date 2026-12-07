@@ -1,9 +1,10 @@
 # PRD — <feature in one line>
 
 <!--
-Written by Ideas into the hub (<hub.prds_dir>/<slug>.md, wherever the hub keeps PRDs), in language.artifacts,
-once the idea is refined, after reading the hub's strategy (<hub.strategy_file>), scope (<hub.scope_file>) and
-decisions (<hub.decisions_file> or <hub.decisions_dir>) where those keys are set. Short and dense. No
+Written by Ideas into <prds dir>/<slug>.md, in language.artifacts, once the idea is refined, after reading the
+hub's strategy (<hub.strategy_file>), scope (<hub.scope_file>) and decisions (<hub.decisions_file> or
+<hub.decisions_dir>) where those keys are set. The PRD is Ideas' internal hand-off to the tech lead, not the
+project's documentation: for a new stack, <prds dir> lies outside every repository. Short and dense. No
 implementation detail: say what must be true, not how to build it.
 A bug uses the "Bug" section instead of the requirements' stories.
 -->
