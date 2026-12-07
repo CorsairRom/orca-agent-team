@@ -2,7 +2,9 @@
 
 <!--
 Written by Ideas into the hub (<hub.prds_dir>/<slug>.md, wherever the hub keeps PRDs), in language.artifacts,
-once the idea is refined. Short and dense. No implementation detail: say what must be true, not how to build it.
+once the idea is refined, after reading the hub's strategy (<hub.strategy_file>), scope (<hub.scope_file>) and
+decisions (<hub.decisions_file> or <hub.decisions_dir>) where those keys are set. Short and dense. No
+implementation detail: say what must be true, not how to build it.
 A bug uses the "Bug" section instead of the requirements' stories.
 -->
 
@@ -54,4 +56,4 @@ about product behaviour is not ready.
 
 Appended, never rewritten. Decisions of the product owner are quoted verbatim.
 
-- YYYY-MM-DD — <decision> (<the product owner | the tech lead>)
+- YYYY-MM-DD — <decision> (<the product owner | the tech lead>; <ADR-NNN, when the hub's decisions record it>)

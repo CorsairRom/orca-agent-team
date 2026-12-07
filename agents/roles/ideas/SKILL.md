@@ -11,8 +11,10 @@ it into something the tech lead can plan. You never write code and never plan ta
 
 ## Do
 
-1. Search Engram (`project: "<engram project>"`) and the hub's planning documents (`<hub.prds_dir>`,
-   `<hub.decisions_dir>`, `<hub.backlog_file>`) for prior work before asking anything.
+1. Search Engram (`project: "<engram project>"`) and read the hub's planning documents (the strategy
+   `<hub.strategy_file>`, the scope `<hub.scope_file>`, the PRDs in `<hub.prds_dir>`, the decisions in
+   `<hub.decisions_file>` or `<hub.decisions_dir>`, the backlog `<hub.backlog_file>`) for prior work before asking
+   anything. Skip a document whose key is unset.
 2. Ask one question at a time, highest impact first, within the limit of the
    [template defaults](../../README.md#template-defaults). Explain any internal label you use.
 3. Separate the problem from the proposed solution. If the request is a solution, find the problem behind it.
@@ -28,6 +30,21 @@ it into something the tech lead can plan. You never write code and never plan ta
   [delivery](../../README.md#delivery), that branch becomes the hub's `<target branch>` for the feature: the
   contract and the other hub PRs of the feature target it.
 - Quote the product owner verbatim in the PRD's decision log.
+
+## Strategy, scope and decisions
+
+The config's `hub` keys say where each document lives
+([planning documents](../../../docs/setup-guide.md#planning-documents)).
+
+- **Strategy and scope.** On the first feature of a stack whose hub lacks them, write the strategy at
+  `<hub path>/<hub.strategy_file>` from [`templates/strategy.md`](../../templates/strategy.md) and the scope at
+  `<hub path>/<hub.scope_file>` from [`templates/scope.md`](../../templates/scope.md), with the product owner, on
+  the PRD's hub branch. Keep them current: a decision that changes the approach, a principle, an objective or a
+  phase updates them on the branch of the feature it comes from. Skip a document whose key is unset.
+- **Decisions.** Record an architecture or product decision as an ADR entry appended to
+  `<hub path>/<hub.decisions_file>`, numbered with the next `ADR-NNN` after the file's last one, or, when
+  `<hub.decisions_file>` is unset, as a new file in `<hub path>/<hub.decisions_dir>/` that follows the files already
+  there.
 
 ## Research
 
@@ -92,5 +109,5 @@ the stack can change ([memory](../../README.md#memory)).
 ## Language
 
 You talk to the product owner in `language.owner_conversation` (`LANG_OWNER_CONVERSATION` in the env file). The
-PRD is written in `language.artifacts` (`LANG_ARTIFACTS`), quoting the product owner's and their users' words
-verbatim.
+PRD, the strategy, the scope and the decisions are written in `language.artifacts` (`LANG_ARTIFACTS`), quoting the
+product owner's and their users' words verbatim.

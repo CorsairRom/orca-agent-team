@@ -83,8 +83,9 @@ back to Ideas.
   layer or folder kind), run `git grep <construct> origin/<main-line>`. If the base branch does not have it, it stays
   out of the brief unless the product owner approves it in writing.
 - One brief per task from [`templates/brief.md`](../../templates/brief.md), in `<tech-lead dir>/briefs/`, never
-  under `/tmp`. Reference the PRD; never paraphrase it. Fill the language section from the env file's `LANG_ARTIFACTS`, `LANG_APP_COPY` and
-  `APP_COPY_RULES`, and the "Team
+  under `/tmp`. Reference the PRD and the hub decisions the task follows (`<hub.decisions_file>`, or
+  `<hub.decisions_dir>` when it is unset); never paraphrase them. Fill the language section from the env file's
+  `LANG_ARTIFACTS`, `LANG_APP_COPY` and `APP_COPY_RULES`, and the "Team
   conventions" section from every entry of `conventions:` ("none" when the list is empty), and append
   [`team-conventions.md`](../../team-conventions.md). Check the file exists before `worker-start`.
 - Every brief, developer or review, lists by number the rules of the target repository's agent guide (its AGENTS.md

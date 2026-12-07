@@ -92,7 +92,8 @@ setup ([providers](./docs/providers.md)).
 
 3. Answer its questions. The chat asks for the stack's config file, which the hub repository keeps by default at
    `<hub path>/agents/stack.yaml`. When there is none yet, the chat builds it with you: the stack id, the
-   repositories of the stack, the languages and the models, and writes it where you choose. Approve the permission
+   repositories of the stack, the languages and the models, and where the hub keeps its planning documents, and
+   writes it where you choose. Approve the permission
    prompts the Agent Dashboard shows, and log in to `gh` or Claude Code if it asks.
 4. At the end, the Ideas chat and the Tech-lead chat are open in the hub repository, each with its own Run, the
    monitors run, and one message has gone Ideas → Tech-lead → Ideas. **Talk to Ideas.**
@@ -132,7 +133,7 @@ Everything stack-specific lives in the stack's config file, whose absolute path 
 | --- | --- |
 | `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display |
 | `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the planning documents are kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
-| `hub` | Where the hub keeps PRDs, decisions and the backlog |
+| `hub` | Where the hub keeps PRDs, decisions, the backlog, the strategy and the scope. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([planning documents](./docs/setup-guide.md#planning-documents)) |
 | `delivery` | The switches of the default workflow ([delivery model](./docs/delivery-model.md)) |
 | `conventions` | Free-form team rules the Tech-lead passes into every brief; a new project starts with none |
 | `memory` | The Engram project key every chat uses, and the topic prefix |
@@ -160,7 +161,7 @@ the monitors from its own chat ([start lines](./tools/README.md#start)). A new r
 | [`agents/README.md`](./agents/README.md) | The operating manual: lifecycle, roles, delivery, links to every card and template |
 | [`agents/team-conventions.md`](./agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](./agents/roles/) | One card per role |
-| [`agents/templates/`](./agents/templates/) | PRD, brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](./agents/templates/) | PRD, strategy, scope, brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
 | [`tools/`](./tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/setup-guide.md`](./docs/setup-guide.md) | The setup guide, step by step, with the reasons |
 | [`docs/reboot.md`](./docs/reboot.md) | What to do after a reboot or when a chat is reopened |

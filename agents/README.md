@@ -8,7 +8,7 @@ talk, how workers are dispatched, and the rules for review, QA, memory and clean
 | --- | --- |
 | [`team-conventions.md`](./team-conventions.md) | The general rules for everything an agent writes: languages, PRs and commits, commands, files |
 | [`roles/`](./roles/) | One card per role: [Ideas](./roles/ideas/SKILL.md), [tech lead](./roles/tech-lead/SKILL.md), [reviewer](./roles/reviewer/SKILL.md), [QA](./roles/qa/SKILL.md), and one developer card per repository kind |
-| [`templates/`](./templates/) | [PRD](./templates/prd.md), [brief](./templates/brief.md), [worker report](./templates/worker-report.md), [test plan](./templates/test-plan.md), and the after-start checklists of [Ideas](./templates/after-start-ideas.md) and the [tech lead](./templates/after-start-tech-lead.md) |
+| [`templates/`](./templates/) | [PRD](./templates/prd.md), [strategy](./templates/strategy.md), [scope](./templates/scope.md), [brief](./templates/brief.md), [worker report](./templates/worker-report.md), [test plan](./templates/test-plan.md), and the after-start checklists of [Ideas](./templates/after-start-ideas.md) and the [tech lead](./templates/after-start-tech-lead.md) |
 | [`../docs/delivery-model.md`](../docs/delivery-model.md) | The default delivery: one integration branch per feature, work-unit PRs, who merges |
 | [`../docs/setup-guide.md`](../docs/setup-guide.md) | Building the whole setup on a machine |
 | [`../docs/reboot.md`](../docs/reboot.md) | What to do after a reboot or a chat reopen |
@@ -34,7 +34,8 @@ env file derives it (bootstrap step 3, and again after every config change).
 | `<env file>`, `STACK_ENV_FILE` | `<team dir>/stack.env`; the first and resume prompts of both chats name it | Env file | Install |
 | `<stack.name>`, `STACK_NAME` | `stack.name`, the display name, such as `ACME platform` | Config | Install |
 | `<hub path>`, `HUB_PATH` | The local clone of the repository of kind `hub`: Ideas and the tech lead work in its worktrees, and it keeps the planning documents | Config | Install |
-| `<hub.prds_dir>`, `<hub.decisions_dir>`, `<hub.backlog_file>`; `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | Where the hub keeps PRDs, decisions and the backlog, relative to the hub (defaults `docs/prd`, `docs/decisions`, `BACKLOG.md`) | Config | Install |
+| `<hub.prds_dir>`, `<hub.decisions_dir>`, `<hub.backlog_file>`; `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | Where the hub keeps PRDs, decisions (one file per decision) and the backlog, relative to the hub (defaults `docs/prd`, `docs/decisions`, `BACKLOG.md`) | Config | Install |
+| `<hub.strategy_file>`, `<hub.scope_file>`, `<hub.decisions_file>`; `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE`, `HUB_DECISIONS_FILE` | Optional: the hub's strategy, its scope, and every decision in one file (ADR-001 to ADR-n), relative to the hub; empty when unset, and an agent then skips that document. `<hub.decisions_file>` wins over `<hub.decisions_dir>` ([planning documents](../docs/setup-guide.md#planning-documents)) | Config | Install |
 | `<repo path>`, `REPO_<i>_PATH` | A repository's local clone, from `repos[]` | Config | Install |
 | `<main-line>`, `REPO_<i>_MAIN_BRANCH`, `HUB_MAIN_BRANCH` | A repository's `main_branch` in `repos[]`, usually `main` | Config | Install |
 | `<engram project>`, `ENGRAM_PROJECT` | `memory.engram_project`: the Engram project key every chat and worker uses | Config | Install |

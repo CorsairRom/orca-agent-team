@@ -126,8 +126,31 @@ with the hub's path from question 2. They may pick any other path, `<team repo>/
 its absolute path as `<config file>`. You do not commit it: whether the hub repository tracks it is the human's
 decision.
 
+**Then the planning documents** ([planning documents](./docs/setup-guide.md#planning-documents)). Before you write
+`hub`, inspect the hub repository with the file tool: the documentation rules in its `AGENTS.md` or `CLAUDE.md`,
+the existing `docs/` tree, ADR or decisions files, a backlog, and strategy or scope documents. Map each `hub` key to
+what exists: `prds_dir`, `backlog_file`, `strategy_file`, `scope_file`, and `decisions_file` (every decision in one
+file) or `decisions_dir` (one file per decision). Show the human the mapping, key by key, with the path you found
+for each; the repository always wins. Where the hub has nothing for a key, propose a path that follows its
+convention; the human may leave `strategy_file`, `scope_file` or `decisions_file` out, and the agents then skip that
+document.
+
+Only when the hub has no documentation convention, use the team's numbered layout:
+
+| Key | Value |
+| --- | --- |
+| `strategy_file` | `docs/01-strategy/strategy.md` |
+| `scope_file` | `docs/01-strategy/scope.md` |
+| `backlog_file` | `docs/01-strategy/backlog.md` |
+| `decisions_file` | `docs/01-strategy/architecture-decisions.md`, with ADR-001 to ADR-n in one file |
+| `prds_dir` | `docs/03-requirements`, with one PRD per feature at `<slug>.md` |
+
+You create no document and no folder: Ideas writes each document when it first needs it, and nobody creates empty
+`02-*`, `04-*`, `05-*` or `06-*` folders. Write every key of `hub` the human confirmed explicitly into the config,
+the defaults included.
+
 Every other key keeps the example's value: `memory.engram_project` is the hub's `name`, `memory.topic_prefix` is the
-stack id, and `hub`, `delivery`, `conventions` (empty), `orca` and `monitors` stay as in the example. Write the
+stack id, and `delivery`, `conventions` (empty), `orca` and `monitors` stay as in the example. Write the
 result to `<config file>` with the editor tool, show the whole file to the human, and ask them to
 confirm it. Change what they ask, then go on.
 

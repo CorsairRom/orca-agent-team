@@ -73,6 +73,9 @@ product owner ── talks only to Ideas
   the others. Readers deliver notes, never approvals. The only gates are the reviewer and the product owner.
 - **Each repository's own structure.** Workers follow each repository's existing structure and patterns. A
   stricter rule, such as a Tech-lead decision before any new library, goes in `conventions:`.
+- **Planning documents follow the hub.** Ideas writes the PRDs, the decisions, the strategy and the scope where the
+  config's `hub` keys say, mapped at install to the hub's own documentation; only a hub with no documentation
+  convention gets the team's numbered layout ([planning documents](./setup-guide.md#planning-documents)).
 - **Review and QA.** An independent reviewer with a fresh context runs the tests and the build and checks the
   result against the PRD: per work unit for high-risk units, otherwise once on the integration branch before the
   integration PRs open. QA exercises the real local path when a screen or an API changed.

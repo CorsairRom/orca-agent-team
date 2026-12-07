@@ -65,7 +65,7 @@ the default team ([teams](#teams)).
 | `repos[i].name`, `.path`, `.main_branch` | Required; non-empty strings |
 | `repos[i].remote` | Required; a GitHub `owner/repo`, matching `[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+` |
 | `repos[i].kind` | Required; one of `hub`, `frontend`, `backend`, `docs`, `infra`, `other` |
-| `hub` | Optional mapping; `prds_dir`, `decisions_dir` and `backlog_file` are optional paths relative to the hub repository: not starting with `/` or `~` |
+| `hub` | Optional mapping; `prds_dir`, `decisions_dir`, `backlog_file`, `decisions_file`, `strategy_file` and `scope_file` are optional paths relative to the hub repository: not starting with `/` or `~` |
 | `delivery` | Optional mapping; `integration_branch_per_feature` and `owner_merges_main` are optional booleans |
 | `conventions` | Optional; a list of non-empty strings, each on one line |
 | `memory.engram_project`, `memory.topic_prefix` | Required; non-empty strings |
@@ -107,6 +107,7 @@ who fills it, is in the [placeholder table](../agents/README.md#placeholders).
 | `STACK_CONFIG_FILE` | `<config file>`: the absolute path of the config file you read in step 1, such as `<home>/src/acme/acme-hub/agents/stack.yaml`. The next rewrite reads the same file |
 | `HUB_NAME`, `HUB_PATH`, `HUB_REMOTE`, `HUB_MAIN_BRANCH` | `name`, `path`, `remote` and `main_branch` of the repository of kind `hub` |
 | `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | `hub.prds_dir`, `hub.decisions_dir`, `hub.backlog_file`, relative to `HUB_PATH`; default `docs/prd`, `docs/decisions`, `BACKLOG.md`. A named team inserts `-<team id>` before the extension of the backlog file, such as `BACKLOG-<team id>.md`: each Tech-lead is the only writer of its own backlog |
+| `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE`, `HUB_DECISIONS_FILE` | `hub.strategy_file`, `hub.scope_file`, `hub.decisions_file`, relative to `HUB_PATH`; default empty, and the agents skip a document whose key is empty. `HUB_DECISIONS_FILE` keeps every decision in one file (ADR-001 to ADR-n); when it is set, it wins and `HUB_DECISIONS_DIR` is not used |
 | `DELIVERY_INTEGRATION_BRANCH_PER_FEATURE`, `DELIVERY_OWNER_MERGES_MAIN` | `delivery.integration_branch_per_feature`, `delivery.owner_merges_main`: `true` or `false`; default `true` |
 | `REPO_COUNT` | The number of entries of `repos` |
 | `REPO_<i>_NAME`, `REPO_<i>_PATH`, `REPO_<i>_REMOTE`, `REPO_<i>_MAIN_BRANCH`, `REPO_<i>_KIND` | The five keys of `repos[<i>]`, for every `<i>` from `0` to `REPO_COUNT - 1` |
@@ -137,16 +138,17 @@ quotes; an empty file when the list is empty or missing. The Tech-lead pastes it
 **4. Read back.** Run, with the path you wrote:
 
 ```bash
-bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO STACK_CONFIG_FILE HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
+bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO STACK_CONFIG_FILE HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE HUB_STRATEGY_FILE HUB_SCOPE_FILE HUB_DECISIONS_FILE REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
   for ((i = 0; i < REPO_COUNT; i++)); do p="REPO_${i}_PATH"; r="REPO_${i}_REMOTE"; k="REPO_${i}_KIND"; printf "%s %s %s\n" "${!k}" "${!r}" "${!p}"; done
   for ((i = 0; i < PROVIDER_COUNT; i++)); do a="PROVIDER_${i}_AGENT"; m="PROVIDER_${i}_MODEL"; t="PROVIDER_${i}_TAKES"; printf "provider %s model=%s takes=%s\n" "${!a}" "${!m}" "${!t}"; done
   cat "$CONVENTIONS_FILE"' _ <TEAM_DIR>/stack.env
 ```
 
-**Expected:** the file sources with no error; every value matches `<config file>` and `<team id>`; every path
-is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `STACK_CONFIG_FILE`, `HUB_PATH` and the repositories; one
-line per
-repository and one per provider; the conventions file holds the `conventions` list. On a mismatch, fix the
+**Expected:** the file sources with no error; every value matches `<config file>` and `<team id>`, and
+`HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE` and `HUB_DECISIONS_FILE` are empty when the config leaves them out; every path
+is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `STACK_CONFIG_FILE`, `HUB_PATH`, the repositories and the
+`HUB_*_FILE` values, which are relative to `HUB_PATH`; one line per repository and one per provider; the conventions
+file holds the `conventions` list. On a mismatch, fix the
 file and read it back again. Then show the human the output.
 
 Edit the configuration, not these two files: they are written again after every config change.
@@ -156,6 +158,9 @@ per-team keys. Write it again, with an empty `<team id>`, before the next resume
 
 An env file without `STACK_CONFIG_FILE` keeps working: nothing at run time reads the config. Its next rewrite reads
 `<team repo>/config/stack.yaml`, as step 1 says, and records that path.
+
+An env file without `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE` and `HUB_DECISIONS_FILE` keeps working: the agents skip the
+strategy and the scope, and keep decisions in `HUB_DECISIONS_DIR`.
 
 ## How the monitors read their settings
 

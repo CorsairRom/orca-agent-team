@@ -12,7 +12,7 @@ The rules themselves live in the documents below, and those win where they say m
 | [`agents/README.md`](../agents/README.md) | The operating manual: lifecycle, roles, delivery, quick path |
 | [`agents/team-conventions.md`](../agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](../agents/roles/) | One card per role: [Ideas](../agents/roles/ideas/SKILL.md), the [Tech-lead](../agents/roles/tech-lead/SKILL.md), the [reviewer](../agents/roles/reviewer/SKILL.md), [QA](../agents/roles/qa/SKILL.md) and one developer card per repository kind |
-| [`agents/templates/`](../agents/templates/) | PRD, brief, worker report, test plan, and the after-start checklists of [Ideas](../agents/templates/after-start-ideas.md) and the [Tech-lead](../agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](../agents/templates/) | PRD, strategy, scope, brief, worker report, test plan, and the after-start checklists of [Ideas](../agents/templates/after-start-ideas.md) and the [Tech-lead](../agents/templates/after-start-tech-lead.md) |
 | [`tools/README.md`](../tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/delivery-model.md`](./delivery-model.md) | The default workflow: integration branches, work-unit PRs, who merges |
 | [`docs/gotchas.md`](./gotchas.md) | Known gotchas |
@@ -211,6 +211,32 @@ and main branch, every repository, the two run-id file paths, the durable folder
 the monitor settings and the model and effort per role
 ([Writing the env file](../tools/README.md#writing-the-env-file)). The monitors, the bootstrap and both
 after-start checklists source it; no bash step reads the YAML.
+
+### Planning documents
+
+The config's `hub` keys say where the hub keeps its planning documents: the PRDs, the decisions, the backlog, the
+strategy and the scope. Before the installing chat writes them, it inspects the hub repository: the documentation
+rules in its `AGENTS.md` or `CLAUDE.md`, its `docs/` tree, ADR or decisions files, a backlog, strategy or scope
+documents. It shows you how it maps each key to what exists, and the repository always wins
+([bootstrap step 2](../BOOTSTRAP_PROMPT.md#step-2-the-config)).
+
+Only a hub with no documentation convention gets the team's numbered layout:
+
+| Document | Key | Path |
+| --- | --- | --- |
+| Strategy | `strategy_file` | `docs/01-strategy/strategy.md` |
+| Scope | `scope_file` | `docs/01-strategy/scope.md` |
+| Backlog | `backlog_file` | `docs/01-strategy/backlog.md` |
+| Decisions, ADR-001 to ADR-n in one file | `decisions_file` | `docs/01-strategy/architecture-decisions.md` |
+| PRDs, one per feature | `prds_dir` | `docs/03-requirements/<slug>.md` |
+
+Nobody creates empty `02-*`, `04-*`, `05-*` or `06-*` folders. On the first feature, Ideas writes the strategy and
+the scope from [`agents/templates/strategy.md`](../agents/templates/strategy.md) and
+[`agents/templates/scope.md`](../agents/templates/scope.md), then keeps them current.
+
+`decisions_file` keeps every decision in one file and `decisions_dir` one file per decision; when both are set,
+`decisions_file` wins. A stack installed before these keys keeps its paths: the defaults of `prds_dir`,
+`decisions_dir` and `backlog_file` do not change, and the agents skip a document whose key is unset.
 
 ### Durable folders
 
@@ -438,6 +464,10 @@ The rules are in the [Ideas card](../agents/roles/ideas/SKILL.md). In short:
 
 - refines a request into a PRD from [`agents/templates/prd.md`](../agents/templates/prd.md), in the hub, where
   `hub.prds_dir` says;
+- writes the strategy and the scope where `hub.strategy_file` and `hub.scope_file` say, on the first feature of a
+  hub that lacks them, keeps them current, and reads them with the PRDs, decisions and backlog before asking
+  anything ([planning documents](#planning-documents));
+- records a decision as an ADR entry in `hub.decisions_file`, or as a file in `hub.decisions_dir`;
 - quotes the product owner verbatim in the PRD's decision log;
 - researches with its own Claude subagents, read-only;
 - hands the PRD to the Tech-lead through the Tech-lead's Run, and never executes product work itself;
