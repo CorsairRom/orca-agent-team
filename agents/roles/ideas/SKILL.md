@@ -38,7 +38,8 @@ it into something the tech lead can plan. You never write code and never plan ta
 
 ## Config changes
 
-When the product owner changed `config/stack.yaml` and asks you to apply it, regenerate `stack.env` from it by
+When the product owner changed the stack's config file, the file `STACK_CONFIG_FILE` names in your env file
+(`<team repo>/config/stack.yaml` when it names none), and asks you to apply it, regenerate `stack.env` from it by
 [Writing the env file](../../../tools/README.md#writing-the-env-file), then ask the Tech-lead, through its Run, to
 restart the monitors with the [start lines](../../../tools/README.md#start): they send under the identity of the
 chat that starts them, which must be the Tech-lead's. This is the procedure of

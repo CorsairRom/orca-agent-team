@@ -4,7 +4,7 @@ Two monitors that run beside the Tech-lead, and the env file they read:
 
 | Piece | What it does | Runs |
 | --- | --- | --- |
-| [The env file](#writing-the-env-file) | `<team dir>/stack.env`, one per [team](#teams): every value of `config/stack.yaml` a bash step needs, as `KEY='value'` lines, plus the conventions file the Tech-lead passes into briefs. The chats and the monitors source it; some keys, such as `MODEL_*`, `PROVIDER_*`, `LANG_*` and `DELIVERY_*`, only the chats read. A chat writes it from the config; nothing parses the YAML locally | Once at install, and after every config change |
+| [The env file](#writing-the-env-file) | `<team dir>/stack.env`, one per [team](#teams): every value of the stack's config file a bash step needs, as `KEY='value'` lines, plus the conventions file the Tech-lead passes into briefs. The chats and the monitors source it; some keys, such as `MODEL_*`, `PROVIDER_*`, `LANG_*` and `DELIVERY_*`, only the chats read. A chat writes it from the config; nothing parses the YAML locally | Once at install, and after every config change |
 | [`pr-monitor.sh`](./pr-monitor.sh) | Polls the pull requests of every repository of the stack and sends the Tech-lead one line per change | In tmux, every 300 s by default |
 | [`worker-watch.sh`](./worker-watch.sh) | Reads the newest rows of every live worker of the Tech-lead's Orca Run and tells the Tech-lead, once per error or worker, when a worker stopped on a usage-limit error or cannot be read. Permission prompts and stops without `worker_done` reach the Tech-lead as Orca's own `escalation` messages instead | In tmux, every 20 s by default |
 
@@ -36,10 +36,16 @@ YAML parser is needed: the chat that writes the env file reads the config itself
 This section is an instruction for a Claude Code chat: the installing chat in step 3 of
 [`BOOTSTRAP_PROMPT.md`](../BOOTSTRAP_PROMPT.md#step-3-write-the-env-file), or Ideas or the Tech-lead when the
 product owner asks them after a config change ([README](../README.md#configuring-the-stack)). It is the only
-description of the env file; every other file links here. `config/stack.yaml` describes your own stack, so keep
-it out of any public fork.
+description of the env file; every other file links here. The stack's config file describes your own stack, so keep
+it out of any public fork of this repository: by default it lives in the hub repository, at
+`<hub path>/agents/stack.yaml`.
 
-**1. Read.** Read `<team repo>/config/stack.yaml` whole with the file tool. Do not use a YAML parser. Every key and
+**1. Read.** Find `<config file>`, the stack's config file: the path the human gives (the installing chat asks for
+it in [bootstrap step 2](../BOOTSTRAP_PROMPT.md#step-2-the-config); a stack
+[moving to the shared clone](../docs/setup-guide.md#moving-a-stack-to-the-shared-clone) names its new one);
+otherwise `STACK_CONFIG_FILE` in the env file you are rewriting; otherwise, such as an env file that sets none,
+`<team repo>/config/stack.yaml`. Write it absolute, with `<home>` instead of a leading `~`. Read it whole with the
+file tool. Do not use a YAML parser. Every key and
 its meaning is documented in [`config/stack.example.yaml`](../config/stack.example.yaml). Find `<home>` with
 `echo "$HOME"`; a test run may use a scratch directory as `<home>` instead, and then writes everything below it.
 Find `<team id>`: the team id the install prompt names, or `TEAM_ID` in the env file you are rewriting; empty for
@@ -77,10 +83,10 @@ the default team ([teams](#teams)).
 | `monitors.merged_window_days` | Optional integer, 0 or more |
 
 If there is any problem, write nothing. Tell the human every problem in one message, fix them in
-`config/stack.yaml` with the human, and start again from step 1.
+`<config file>` with the human, and start again from step 1.
 
 **3. Write.** With the editor tool, write `<TEAM_DIR>/stack.env` (table below): a first line
-`# Written from <team repo>/config/stack.yaml by a chat; edit the config, not this file.`, then one `KEY='value'`
+`# Written from <config file> by a chat; edit the config, not this file.`, then one `KEY='value'`
 line per key, in the order of the table below. Every value is in single quotes; a `'` inside a value is written
 `'\''`. Write every path absolute: `<home>` instead of a leading `~`, both in the derived paths and in `repos[].path`.
 `<i>` counts the repositories, and the providers, from `0`, in config order. An optional key that is missing
@@ -97,7 +103,8 @@ who fills it, is in the [placeholder table](../agents/README.md#placeholders).
 | `TEAM_DIR` | `<STACK_DIR>` for the default team; `<STACK_DIR>/teams/<team id>` for a named team |
 | `STACK_ENV_FILE` | `<TEAM_DIR>/stack.env`: this file |
 | `BOOTSTRAP_DIR` | `<TEAM_DIR>/bootstrap`: the installing chat's folder |
-| `TEAM_REPO` | The absolute path of this repository's clone, the one whose `config/stack.yaml` you read |
+| `TEAM_REPO` | The absolute path of the clone of this repository whose rules the team follows: its role cards, templates and monitors. At install, the clone the installing chat runs from; on a rewrite, the value of the env file you are rewriting, unless the human names another clone ([one team clone](../docs/setup-guide.md#one-team-clone-for-every-stack)) |
+| `STACK_CONFIG_FILE` | `<config file>`: the absolute path of the config file you read in step 1, such as `<home>/src/acme/acme-hub/agents/stack.yaml`. The next rewrite reads the same file |
 | `HUB_NAME`, `HUB_PATH`, `HUB_REMOTE`, `HUB_MAIN_BRANCH` | `name`, `path`, `remote` and `main_branch` of the repository of kind `hub` |
 | `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | `hub.prds_dir`, `hub.decisions_dir`, `hub.backlog_file`, relative to `HUB_PATH`; default `docs/prd`, `docs/decisions`, `BACKLOG.md`. A named team inserts `-<team id>` before the extension of the backlog file, such as `BACKLOG-<team id>.md`: each Tech-lead is the only writer of its own backlog |
 | `DELIVERY_INTEGRATION_BRANCH_PER_FEATURE`, `DELIVERY_OWNER_MERGES_MAIN` | `delivery.integration_branch_per_feature`, `delivery.owner_merges_main`: `true` or `false`; default `true` |
@@ -130,14 +137,15 @@ quotes; an empty file when the list is empty or missing. The Tech-lead pastes it
 **4. Read back.** Run, with the path you wrote:
 
 ```bash
-bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
+bash -c 'set -eu; . "$1"; for k in STACK_ID TEAM_ID STACK_DIR TEAM_DIR STACK_ENV_FILE BOOTSTRAP_DIR TEAM_REPO STACK_CONFIG_FILE HUB_PATH HUB_MAIN_BRANCH HUB_BACKLOG_FILE REPO_COUNT MODEL_IDEAS EFFORT_IDEAS MODEL_TECH_LEAD EFFORT_TECH_LEAD PROVIDER_COUNT IDEAS_DIR TECH_LEAD_DIR IDEAS_WORKTREE_NAME TECH_LEAD_WORKTREE_NAME IDEAS_RUN_ID_FILE TECH_LEAD_RUN_ID_FILE RUN_ID_FILE CONVENTIONS_FILE MONITOR_DIR TMUX_PREFIX INVENTORY_TOPIC IDEAS_STATUS_TOPIC PR_MONITOR_BRANCHES_FILE; do printf "%s=%s\n" "$k" "${!k}"; done
   for ((i = 0; i < REPO_COUNT; i++)); do p="REPO_${i}_PATH"; r="REPO_${i}_REMOTE"; k="REPO_${i}_KIND"; printf "%s %s %s\n" "${!k}" "${!r}" "${!p}"; done
   for ((i = 0; i < PROVIDER_COUNT; i++)); do a="PROVIDER_${i}_AGENT"; m="PROVIDER_${i}_MODEL"; t="PROVIDER_${i}_TAKES"; printf "provider %s model=%s takes=%s\n" "${!a}" "${!m}" "${!t}"; done
   cat "$CONVENTIONS_FILE"' _ <TEAM_DIR>/stack.env
 ```
 
-**Expected:** the file sources with no error; every value matches `config/stack.yaml` and `<team id>`; every path
-is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `HUB_PATH` and the repositories; one line per
+**Expected:** the file sources with no error; every value matches `<config file>` and `<team id>`; every path
+is absolute and lies under `TEAM_DIR`, except `TEAM_REPO`, `STACK_CONFIG_FILE`, `HUB_PATH` and the repositories; one
+line per
 repository and one per provider; the conventions file holds the `conventions` list. On a mismatch, fix the
 file and read it back again. Then show the human the output.
 
@@ -145,6 +153,9 @@ Edit the configuration, not these two files: they are written again after every 
 
 An env file written before [teams](#teams) existed lacks `TEAM_ID`, `TEAM_DIR`, `TMUX_PREFIX` and the other
 per-team keys. Write it again, with an empty `<team id>`, before the next resume: the checklists check for `TEAM_DIR`.
+
+An env file without `STACK_CONFIG_FILE` keeps working: nothing at run time reads the config. Its next rewrite reads
+`<team repo>/config/stack.yaml`, as step 1 says, and records that path.
 
 ## How the monitors read their settings
 
@@ -391,7 +402,7 @@ two large features do not share one product-owner queue or one Tech-lead context
   example in these docs shows.
 - **A named team** has a `<team id>` such as `billing`. Everything that belongs to one team is derived from it:
   `TEAM_DIR`, the worktree names, `TMUX_PREFIX`, `INVENTORY_TOPIC`, `IDEAS_STATUS_TOPIC` and the backlog file. The stack's
-  `config/stack.yaml`, the Engram project and the hub's PRD and decision folders stay shared.
+  config file (`STACK_CONFIG_FILE`), the Engram project and the hub's PRD and decision folders stay shared.
 
 The PR monitor polls with `--author`, which is the same `gh` account for every team. So a Tech-lead that is not
 alone on the stack keeps `PR_MONITOR_BRANCHES_FILE`: the feature branches its PRs target or come from, one per

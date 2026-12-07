@@ -168,13 +168,46 @@ global environment:
 
 ## Building the tree
 
+### One team clone for every stack
+
+One clone of this repository, the **runtime clone**, serves every stack on the machine. The rules are the same for
+every stack; what is stack-specific lives in each stack's config file, in that stack's hub repository. Every team
+runs from the runtime clone: its env file names it as `TEAM_REPO`, the chats read their role cards and templates
+there, and the monitors run its scripts.
+
+- **Keep it on the main branch, and never develop in it.** An edit or another branch there changes what every
+  running team reads.
+- **Develop in another clone or in a git worktree**, such as `git -C <team repo> worktree add <path> -b <branch>`.
+- **Update it between features**, with `git -C <team repo> pull --ff-only`, because a pull changes the rules of
+  every running team at once. When the pull changes `tools/`, each Tech-lead restarts its monitors with the
+  [start lines](../tools/README.md#start).
+
+#### Moving a stack to the shared clone
+
+A stack installed in a clone of its own, `<old clone>`, keeps its config there, at `<old clone>/config/stack.yaml`,
+and its env files name that clone as `TEAM_REPO`. To move it to the runtime clone, `<team repo>`:
+
+1. **Move its config into the hub repository**, to `<hub path>/agents/stack.yaml` or another path the human picks.
+   When the old `config/stack.yaml` is a symbolic link, the file it points to is the config: keep that file.
+2. **Regenerate `stack.env`** of every team of the stack: ask its Ideas or its Tech-lead to follow
+   [Writing the env file](../tools/README.md#writing-the-env-file) in the runtime clone, with `<team repo>` as the
+   new `TEAM_REPO` and the moved file as `STACK_CONFIG_FILE`. The read-back shows both.
+3. **Restart the monitors:** the Tech-lead of each team runs the [start lines](../tools/README.md#start), which now
+   start the runtime clone's scripts.
+4. **Write the resume prompts again**, `<ideas dir>/resume-prompt.txt` and `<tech-lead dir>/resume-prompt.txt`, with
+   `<team repo>` in place of the old clone: they name the role cards and checklists by path ([reboot](./reboot.md)).
+
+The old clone then serves no team: keep it to develop in, or remove it.
+
 ### The config and the env file
 
-`config/stack.yaml` describes the stack ([README, Configuring the stack](../README.md#configuring-the-stack)). When
-it is missing, the installing chat builds it with the human from
-[`config/stack.example.yaml`](../config/stack.example.yaml), one question at a time. Then it reads the config
-itself, with no YAML parser, validates it and writes `<team dir>/stack.env`, with every value a
-bash step needs: the hub path and main branch, every repository, the two run-id file paths, the durable folders,
+The stack's config file describes the stack ([README, Configuring the stack](../README.md#configuring-the-stack)). It
+may live anywhere: by default in the hub repository, at `<hub path>/agents/stack.yaml`; `<team repo>/config/stack.yaml`
+keeps working. The installing chat asks the human for its path, and when there is no config yet, builds it with the
+human from [`config/stack.example.yaml`](../config/stack.example.yaml), one question at a time. Then it reads the
+config itself, with no YAML parser, validates it and writes `<team dir>/stack.env`, with every value a
+bash step needs: the config file's own path (`STACK_CONFIG_FILE`, which every later rewrite reads), the hub path
+and main branch, every repository, the two run-id file paths, the durable folders,
 the monitor settings and the model and effort per role
 ([Writing the env file](../tools/README.md#writing-the-env-file)). The monitors, the bootstrap and both
 after-start checklists source it; no bash step reads the YAML.
@@ -337,7 +370,7 @@ default one, with an empty id.
 
 | Per team | Shared by every team of the stack |
 | --- | --- |
-| `TEAM_DIR` and everything in it: env file, run-id files, briefs, reports, monitor state | `config/stack.yaml`, models, conventions, languages |
+| `TEAM_DIR` and everything in it: env file, run-id files, briefs, reports, monitor state | The config file (`STACK_CONFIG_FILE`), models, conventions, languages |
 | The two hub worktrees, `Ideas-<team id>` and `Tech-lead-<team id>` | The hub repository, its PRD and decision folders |
 | The Runs, the workers and their worktrees | The repositories of the stack and their clones |
 | The monitor sessions `<stack.id>-<team id>-*` and the PR branches file | The `gh` account the PR monitor polls with |

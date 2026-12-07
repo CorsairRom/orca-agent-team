@@ -22,9 +22,9 @@ This is the only placeholder table; every other file links here. The cards, temp
 Wherever they show a `<...>` placeholder, use its value; a bash block uses the env-file key beside it instead
 ([Writing the env file](../tools/README.md#writing-the-env-file) lists every key).
 
-In the "Who fills it" column, **config** means the human sets the value in `config/stack.yaml` (bootstrap step 2,
-or a later config change), and **env file** means the chat that writes the env file derives it (bootstrap step 3,
-and again after every config change).
+In the "Who fills it" column, **config** means the human sets the value in the stack's config file,
+`STACK_CONFIG_FILE` (bootstrap step 2, or a later config change), and **env file** means the chat that writes the
+env file derives it (bootstrap step 3, and again after every config change).
 
 | Placeholder or key | Meaning | Who fills it | When |
 | --- | --- | --- | --- |
@@ -41,7 +41,8 @@ and again after every config change).
 | `<prefix>`, `TOPIC_PREFIX` | `memory.topic_prefix`: the first segment of every topic key | Config | Install |
 | `<model>`, `<effort>`; `MODEL_<KEY>`, `EFFORT_<KEY>` | A role's or a seniority level's `models.<key>.model` and `.effort` | Config | Install |
 | `PROVIDER_COUNT`; `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | The optional `providers:` list: how many, and per entry the Orca agent id, the model id (possibly empty) and the task kinds it takes ([providers](./roles/tech-lead/SKILL.md#providers)) | Config | Install |
-| `<team repo>`, `TEAM_REPO` | The local clone of this repository | Env file | Install |
+| `<team repo>`, `TEAM_REPO` | The local clone of this repository whose rules the team follows: role cards, templates and monitors. One clone serves every stack ([one team clone](../docs/setup-guide.md#one-team-clone-for-every-stack)) | Env file | Install |
+| `<config file>`, `STACK_CONFIG_FILE` | The absolute path of the stack's config file, by default `<hub path>/agents/stack.yaml`; `<team repo>/config/stack.yaml` for an env file that sets none. Only the bootstrap and a rewrite of the env file read it | The installing chat, asking the human | Install, or when the stack moves its config |
 | `<ideas dir>`, `IDEAS_DIR` | `<team dir>/ideas`: Ideas' durable folder | Env file | Install |
 | `<tech-lead dir>`, `TECH_LEAD_DIR` | `<team dir>/tech-lead`: the tech lead's durable folder | Env file | Install |
 | `<ideas worktree name>`, `<tech-lead worktree name>`; `IDEAS_WORKTREE_NAME`, `TECH_LEAD_WORKTREE_NAME` | `Ideas` and `Tech-lead`, or `Ideas-<team id>` and `Tech-lead-<team id>` for a named team | Env file | Install |

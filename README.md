@@ -3,7 +3,8 @@
 A two-chat agent team for [Orca](https://github.com/stablyai/orca) and Claude Code. An **Ideas** chat turns the
 product owner's requests into product requirements, and a **Tech-lead** chat plans, dispatches and reviews the work
 of supervised workers across the repositories of one product stack. The stack is described in one config file, so
-the same team runs on any set of repositories.
+the same team runs on any set of repositories, and [one clone](#one-team-clone-for-every-stack) of this repository
+serves every stack.
 
 To install it, you paste one prompt into a new Orca chat ([Install](#install)). That chat clones this repository if
 needed, builds the config with you, and launches the Ideas and Tech-lead chats, talking through Run mailboxes and
@@ -89,15 +90,29 @@ setup ([providers](./docs/providers.md)).
    only where a step says HUMAN.
    ```
 
-3. Answer its questions. When `config/stack.yaml` does not exist yet, the chat builds it with you: the stack id, the
-   repositories of the stack, the languages and the models. Approve the permission prompts the Agent Dashboard
-   shows, and log in to `gh` or Claude Code if it asks.
+3. Answer its questions. The chat asks for the stack's config file, which the hub repository keeps by default at
+   `<hub path>/agents/stack.yaml`. When there is none yet, the chat builds it with you: the stack id, the
+   repositories of the stack, the languages and the models, and writes it where you choose. Approve the permission
+   prompts the Agent Dashboard shows, and log in to `gh` or Claude Code if it asks.
 4. At the end, the Ideas chat and the Tech-lead chat are open in the hub repository, each with its own Run, the
    monitors run, and one message has gone Ideas → Tech-lead → Ideas. **Talk to Ideas.**
 
 What the installing chat does, step by step, is [`BOOTSTRAP_PROMPT.md`](./BOOTSTRAP_PROMPT.md). After a reboot,
 follow [`docs/reboot.md`](./docs/reboot.md). To remove the team, see the
 [uninstall steps](./docs/setup-guide.md#uninstall).
+
+## One team clone for every stack
+
+Clone this repository once, and let every stack on the machine run from that clone: the rules are the same for every
+stack, and what is stack-specific lives in each stack's config file, in its hub repository.
+
+- **Keep that runtime clone on the main branch, and never develop in it.** Develop in another clone or in a git
+  worktree.
+- **Update it between features.** A pull changes the rules of every running team at once.
+- **A stack whose config lives in its own clone** moves to the shared one by
+  [moving a stack](./docs/setup-guide.md#moving-a-stack-to-the-shared-clone).
+
+The reasons are in the [setup guide](./docs/setup-guide.md#one-team-clone-for-every-stack).
 
 ## Several teams
 
@@ -108,8 +123,10 @@ To add one, paste the install prompt into a new Orca chat with this sentence add
 
 ## Configuring the stack
 
-Everything stack-specific lives in `config/stack.yaml`, your local copy; `.gitignore` keeps it out of commits. The commented example is [`config/stack.example.yaml`](./config/stack.example.yaml); it uses a
-made-up stack called "acme".
+Everything stack-specific lives in the stack's config file, whose absolute path the env file records as
+`STACK_CONFIG_FILE`: by default `<hub path>/agents/stack.yaml` in the hub repository, or any path picked at install.
+`config/stack.yaml` in this clone keeps working, and `.gitignore` keeps it out of commits. The commented example is
+[`config/stack.example.yaml`](./config/stack.example.yaml); it uses a made-up stack called "acme".
 
 | Section | What it sets |
 | --- | --- |
@@ -128,8 +145,8 @@ Nothing parses the YAML locally. A chat reads it and writes a shell-sourceable e
 `~/.local/share/<id>/stack.env` (one per [team](#several-teams)), which the monitors and the checklists source; how, and every key, is in
 [Writing the env file](./tools/README.md#writing-the-env-file).
 
-**After a change to `config/stack.yaml`:** ask Ideas or the Tech-lead of each team to regenerate its `stack.env` from
-`config/stack.yaml` ([Writing the env file](./tools/README.md#writing-the-env-file)), then the Tech-lead restarts
+**After a change to the config file** (`STACK_CONFIG_FILE`): ask Ideas or the Tech-lead of each team to regenerate
+its `stack.env` from it ([Writing the env file](./tools/README.md#writing-the-env-file)), then the Tech-lead restarts
 the monitors from its own chat ([start lines](./tools/README.md#start)). A new repository also needs `orca repo add`
 ([setup guide](./docs/setup-guide.md#register-the-repositories)).
 

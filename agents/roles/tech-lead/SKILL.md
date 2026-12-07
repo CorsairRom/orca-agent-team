@@ -38,7 +38,8 @@ Run your checklist, [`templates/after-start-tech-lead.md`](../../templates/after
 
 ## Config changes
 
-When the product owner changed `config/stack.yaml` and asks you to apply it, regenerate `stack.env` from it by
+When the product owner changed the stack's config file, the file `STACK_CONFIG_FILE` names in your env file
+(`<team repo>/config/stack.yaml` when it names none), and asks you to apply it, regenerate `stack.env` from it by
 [Writing the env file](../../../tools/README.md#writing-the-env-file), then restart the monitors with the
 [start lines](../../../tools/README.md#start). This is the procedure of
 [Configuring the stack](../../../README.md#configuring-the-stack).

@@ -5,8 +5,9 @@ workers, the tech lead, Ideas, and any chat opened in a repository of the stack.
 role-specific detail; it never relaxes a rule here.
 
 This file holds only what any team needs. A team's own rules go in the `conventions:` list of the stack's
-configuration, `config/stack.yaml` ([example](../config/stack.example.yaml)); the tech lead copies them into the
-"Team conventions" section of every brief, and they apply like the rules below. A new project starts with none.
+config file, the one `STACK_CONFIG_FILE` names in the env file ([example](../config/stack.example.yaml)); the tech
+lead copies them into the "Team conventions" section of every brief, and they apply like the rules below. A new
+project starts with none.
 
 ## Languages
 
