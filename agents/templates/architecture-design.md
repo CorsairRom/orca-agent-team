@@ -9,7 +9,7 @@ requirements (E-nn, R-nn-mm) and user stories (HU-nn) it serves are named by id,
 section the design does not need.
 -->
 
-![<model or design> diagram](<relative path to the diagram>)
+Diagram, when there is one: `![<model or design> diagram](<relative path to the diagram>)`
 
 - **Date:** YYYY-MM-DD
 - **Status:** draft | ready | superseded by <document>
