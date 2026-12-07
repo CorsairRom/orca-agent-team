@@ -63,7 +63,7 @@ back to Ideas.
   `git fetch origin` on each target repository and, when it is an integration branch, cut (or update) it from the
   fresh `origin/<main-line>`.
 - **Team branches.** When `$PR_MONITOR_BRANCHES_FILE` exists (always for a named team), add each integration
-  branch you cut or receive, the hub branch of the PRD included, one per line, so the PR monitor reports only your
+  branch you cut or receive, the feature's hub branch included, one per line, so the PR monitor reports only your
   team's PRs ([teams](../../../tools/README.md#teams)). Remove a branch when its feature is merged into the main line.
 - One standing Run, yours, reused across features. Record its id and objective in your inventory. One task per
   work unit; `--deps` only for real contracts.
@@ -245,7 +245,9 @@ unset, and create no folder before its first document.
   with the next number after the file's last one; when `<hub.decisions_file>` is unset, a new file in
   `<hub.decisions_dir>/` that follows the files already there. Record it before a brief follows it.
 - **Architecture design** (`<hub.design_dir>`): for a feature with a data model or an architecture design, one
-  document per model or design, with its diagrams, in the shape of the documents already there. There is no template.
+  document per model or design, with its diagrams, from
+  [`templates/architecture-design.md`](../../templates/architecture-design.md); when the folder already holds
+  documents, their shape wins.
 
 Read, never write, what Ideas writes: the strategy, the scope, the requirements, use cases and user stories, the
 discovery notes and the open questions. The client material (`<hub.client_material_dir>`) is for people only: read

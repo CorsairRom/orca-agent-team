@@ -238,7 +238,7 @@ Only a hub with no documentation convention gets the team's numbered layout:
 | Requirements: epics `E-nn` with functional requirements and business rules | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/requirements.md` | [requirements](../agents/templates/requirements.md) |
 | Use cases `UC-nn` | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/use-cases.md` | [use cases](../agents/templates/use-cases.md) |
 | User stories: narrative flows, then atomic `HU-nn` | Ideas, every feature, from its PRD | `requirements_dir` | `docs/03-requirements/<phase or feature>/user-stories.md` | [user stories](../agents/templates/user-stories.md) |
-| Architecture design: data models, diagrams | The Tech-lead, for a feature with a data model or an architecture design | `design_dir` | `docs/04-architecture-design/` | None: the documents already there set the shape |
+| Architecture design: data models, diagrams | The Tech-lead, for a feature with a data model or an architecture design | `design_dir` | `docs/04-architecture-design/` | [architecture design](../agents/templates/architecture-design.md) |
 | Client material | People only: the agents read it and never write it | `client_material_dir` | `docs/05-client-material/` | None |
 | Open questions to the product owner, `P-NNN` | Ideas, when a question stays open | `open_questions_file` | `docs/06-preguntas-abiertas.md` | [open questions](../agents/templates/open-questions.md) |
 

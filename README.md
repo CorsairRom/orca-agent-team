@@ -161,7 +161,7 @@ the monitors from its own chat ([start lines](./tools/README.md#start)). A new r
 | [`agents/README.md`](./agents/README.md) | The operating manual: lifecycle, roles, delivery, links to every card and template |
 | [`agents/team-conventions.md`](./agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](./agents/roles/) | One card per role |
-| [`agents/templates/`](./agents/templates/) | PRD, the project's documentation (strategy, scope, backlog, architecture decisions, requirements, use cases, user stories, discovery, open questions), brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](./agents/templates/) | PRD, the project's documentation (strategy, scope, backlog, architecture decisions, architecture design, requirements, use cases, user stories, discovery, open questions), brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
 | [`tools/`](./tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/setup-guide.md`](./docs/setup-guide.md) | The setup guide, step by step, with the reasons |
 | [`docs/reboot.md`](./docs/reboot.md) | What to do after a reboot or when a chat is reopened |
