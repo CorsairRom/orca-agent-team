@@ -205,9 +205,10 @@ the template's default reading of each level; change it to suit the team.
 Ideas and the tech lead use `models.ideas` and `models.tech_lead`. A worker runs another Orca agent only through
 the config's optional `providers:` list, for the task kinds each entry takes, and only after its smoke test passes.
 A provider that takes `senior` may take a unit this table gives to `models.senior` when it has no high-risk item;
-it gets the full brief and the verification of a Claude senior unit. A unit with a high-risk item goes to Claude,
-unless the `conventions:` let a `senior` provider take it, and then gets an independent reviewer. Claude reviews
-the output of every `explore`, `docs-draft` and `mechanical` unit. The tech lead routes by it
+it gets the full brief and the verification of a Claude senior unit. `senior` covers developer units only: review,
+QA and other judgment work stay with Claude. A unit with a high-risk item goes to Claude, unless the `conventions:`
+let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of every
+`explore`, `docs-draft` and `mechanical` unit. The tech lead routes by it
 ([Providers](./roles/tech-lead/SKILL.md#providers); [running workers on other providers](../docs/providers.md)).
 
 ## The Run mailboxes

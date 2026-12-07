@@ -29,13 +29,13 @@ no two entries name both the same agent and the same model.
 | `explore` | Read-only exploration and mapping |
 | `docs-draft` | A documentation draft that the Tech-lead or a Claude writer finalizes |
 | `mechanical` | A small change that follows a pattern: a rename, a lint or format fix, a test that copies an existing one |
-| `senior` | A unit the [seniority table](../agents/README.md#seniority) gives to `models.senior`, if not high risk |
+| `senior` | A unit the [seniority table](../agents/README.md#seniority) gives to `models.senior`, if not high risk. `senior` covers developer units only: review, QA and other judgment work stay with Claude |
 
 The example in `config/stack.example.yaml` is an illustration: Antigravity for `explore` and `docs-draft`,
 OpenCode for `mechanical`, Claude for everything else, and a commented second Antigravity entry, on another model,
 for `senior`. Each stack sets its own. These rules are fixed, whatever `providers:` says:
 
-- Claude takes every kind, and every unit no provider lists.
+- Claude takes every kind, every unit no provider lists, and all review, QA and other judgment work.
 - A unit with a high-risk item goes to Claude, unless the stack's `conventions:` let a `senior` provider take it;
   that unit then gets an independent reviewer ([review and QA](../agents/README.md#review-and-qa)).
 - Claude reviews the output of every `explore`, `docs-draft` and `mechanical` unit before it counts. The output of
@@ -59,7 +59,9 @@ may use yourself.
    Google account `agy` keeps its own home, `~/.gemini` ([gotchas](./gotchas.md#antigravity-chats-run-on-agy)).
 2. **HUMAN:** check Orca's permission setting for Antigravity. Its default is full access: nothing stops a write
    or a command, and on Orca 1.4.280 Orca's default args for Antigravity hold `--dangerously-skip-permissions`. The
-   brief is then the only limit, so it lists the exact files and commands allowed.
+   brief is then the only limit: for an `explore`, `docs-draft` or `mechanical` unit it lists the exact files and
+   commands allowed; a `senior` entry gets the full brief a Claude senior worker gets, so only that brief and the
+   project's rules limit it ([gotchas](./gotchas.md#antigravity-has-full-access-by-default)).
 3. Give `agy` the Engram MCP server, with the absolute path of `engram`:
 
    ```bash

@@ -109,9 +109,11 @@ its gotchas: [`docs/providers.md`](../../../docs/providers.md).
 - **Task kinds:** `explore` (read-only exploration and mapping), `docs-draft` (draft documentation you or a
   Claude writer finalize), `mechanical` (a small, pattern-following code change: rename, lint or format fix, a test
   that copies an existing pattern), `senior` (a unit the [seniority](../../README.md#seniority) table gives to
-  `MODEL_SENIOR`, when it has no high-risk item).
+  `MODEL_SENIOR`, when it has no high-risk item). `senior` covers developer units only: review, QA and other
+  judgment work stay with Claude.
 - **Routing:** a unit may go to a provider only when its kind is in that provider's `PROVIDER_<i>_TAKES`. Claude
-  takes every kind, and every unit that fits no kind. Record the route and the kind of each unit in the Run.
+  takes every kind, every unit that fits no kind, and all review, QA and other judgment work. Record the route and
+  the kind of each unit in the Run.
 - **A high-risk item goes to Claude:** a unit with a high-risk item ([review and QA](../../README.md#review-and-qa))
   goes to Claude, whatever its kind, unless the stack's `conventions:` let a `senior` provider take it. That unit
   then gets an independent reviewer, as every high-risk unit does.

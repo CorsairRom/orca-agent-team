@@ -84,8 +84,11 @@ env file reads the file it names.
 names, if any; else `<team repo>/config/stack.yaml` when that file exists. Expand a leading `~` to the home
 directory, and read the file with the file tool.
 
-**If it exists,** keep its absolute path as `<config file>`, show the human its `stack`, `repos` and `models`
-sections, and go to step 3.
+**If it exists,** show the human its `stack.id` and `stack.name` and **ask** whether that is the stack being
+installed: in a shared team clone, `<team repo>/config/stack.yaml` may be another stack's, such as a symlink to
+another hub's config. If it is not, treat the stack as new: build its config below, at `<hub path>/agents/stack.yaml`
+or a path the human picks. If it is, keep its absolute path as `<config file>`, show the human its `stack`, `repos`
+and `models` sections, and go to step 3.
 
 **If it is missing, build it with the human.** Start from a copy of
 [`config/stack.example.yaml`](./config/stack.example.yaml), whose comments explain every key, and **ask the
@@ -122,9 +125,10 @@ second default team. Refuse an id whose `~/.local/share/<stack.id>/teams/<team i
 empty: that team exists, and its chats are resumed ([`docs/reboot.md`](./docs/reboot.md)), not installed again.
 
 **Then where it lives.** **Ask the human** where to write the config, proposing `<hub path>/agents/stack.yaml`
-with the hub's path from question 2. They may pick any other path, `<team repo>/config/stack.yaml` included. Keep
-its absolute path as `<config file>`. You do not commit it: whether the hub repository tracks it is the human's
-decision.
+with the hub's path from question 2. They may pick any other path, `<team repo>/config/stack.yaml` included. When
+the path already holds a config file, show its `stack.id` and `stack.name` first, and never write over another
+stack's file. Keep its absolute path as `<config file>`. You do not commit it: whether the hub repository tracks it
+is the human's decision.
 
 **Then the planning documents** ([planning documents](./docs/setup-guide.md#planning-documents)). Before you write
 `hub`, inspect the hub repository with the file tool: the documentation rules in its `AGENTS.md` or `CLAUDE.md`,

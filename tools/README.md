@@ -420,7 +420,9 @@ nothing. A team whose file does not exist sees every PR of the account, as befor
 
 - **shellcheck** v0.11.0 and `bash -n` on `tools/*.sh`. Run them locally with `shellcheck tools/*.sh`.
 - **Example config**: yq v4.54.1, downloaded on the runner only, checks that `config/stack.example.yaml` parses,
-  has exactly one repository of kind `hub`, and has every key the [env file table](#writing-the-env-file) maps.
+  has exactly one repository of kind `hub`, and has every key the [env file table](#writing-the-env-file) maps,
+  except the optional `hub.strategy_file`, `hub.scope_file` and `hub.decisions_file`, which the example leaves
+  commented out and CI does not check.
   It also checks `providers`: each entry has `agent`, `model` and `takes`, and every `takes` value is one of
   `explore`, `docs-draft`, `mechanical` and `senior`.
   Nothing validates a config locally: the chat that writes the env file does.

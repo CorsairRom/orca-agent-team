@@ -121,7 +121,8 @@ models:
 #            mechanical  a small, pattern-following code change: rename, lint or format fix, a test that copies
 #                        an existing pattern
 #            senior      a unit the seniority table gives to models.senior, when it has no high-risk item; it gets
-#                        the full brief of a Claude senior worker and the verification of a Claude senior unit
+#                        the full brief of a Claude senior worker and the verification of a Claude senior unit.
+#                        senior covers developer units only: review, QA and other judgment work stay with Claude
 # Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item goes
 # to Claude, unless conventions: let a senior provider take it, and that unit then gets an independent reviewer;
 # Claude reviews the output of every explore, docs-draft and mechanical unit; a provider is used only after its
