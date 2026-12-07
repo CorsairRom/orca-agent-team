@@ -1,8 +1,8 @@
 # Delivery model
 
 How work moves from a request to the main branch of each repository, who decides what, and who merges what. This is
-the template's **default** workflow; the `delivery:` and `conventions:` sections of `config/stack.yaml` adapt it
-([Configuring it](#configuring-it)). The roles and their rules are in [`agents/README.md`](../agents/README.md) and
+the template's **default** workflow; the `delivery:` and `conventions:` sections of the stack's config file adapt
+it ([Configuring it](#configuring-it)). The roles and their rules are in [`agents/README.md`](../agents/README.md) and
 the cards under [`agents/roles/`](../agents/roles/).
 
 ## One integration branch per feature
@@ -73,6 +73,14 @@ product owner ── talks only to Ideas
   the others. Readers deliver notes, never approvals. The only gates are the reviewer and the product owner.
 - **Each repository's own structure.** Workers follow each repository's existing structure and patterns. A
   stricter rule, such as a Tech-lead decision before any new library, goes in `conventions:`.
+- **The project's documentation follows the hub; the PRD stays internal.** The team writes the project's
+  documentation where the config's `hub` keys say, mapped at install to the hub's own documentation; only a hub with
+  no documentation convention gets the team's numbered layout
+  ([project documentation](./setup-guide.md#project-documentation-and-prds)). Ideas writes the strategy, the scope,
+  the requirements, use cases and user stories, the discovery notes and the open questions, on the feature's hub
+  branch; the Tech-lead writes the backlog, the architecture decisions and the design, as hub notes. The PRD is
+  Ideas' internal hand-off to the Tech-lead, kept in `PRDS_DIR`: for a new stack, the stack's folder, outside every
+  repository.
 - **Review and QA.** An independent reviewer with a fresh context runs the tests and the build and checks the
   result against the PRD: per work unit for high-risk units, otherwise once on the integration branch before the
   integration PRs open. QA exercises the real local path when a screen or an API changed.
@@ -88,7 +96,7 @@ memory or merge command, so the team supplies those.
 
 ## Configuring it
 
-Two sections of `config/stack.yaml` adapt the workflow; the commented example is
+Two sections of the stack's config file adapt the workflow; the commented example is
 [`config/stack.example.yaml`](../config/stack.example.yaml).
 
 ```yaml

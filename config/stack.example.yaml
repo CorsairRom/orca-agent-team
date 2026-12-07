@@ -1,8 +1,10 @@
 # Stack configuration for orca-agent-team.
 #
-# Copy this file to config/stack.yaml and edit it for your stack. No YAML parser reads it locally: a chat
-# validates it and writes a shell-sourceable env file per team, ~/.local/share/<stack.id>/stack.env for the default
-# one, that the bootstrap, the checklists and the monitors in tools/ read (tools/README.md, "Writing the env file").
+# Copy this file to your stack's config file and edit it for your stack. The file may live anywhere: by default in
+# the hub repository, at <hub path>/agents/stack.yaml; config/stack.yaml in this clone also works. No YAML parser
+# reads it locally: a chat validates it and writes a shell-sourceable env file per team,
+# ~/.local/share/<stack.id>/stack.env for the default one, that records the file's path as STACK_CONFIG_FILE and that
+# the bootstrap, the checklists and the monitors in tools/ read (tools/README.md, "Writing the env file").
 #
 # This example describes a fictional stack named "acme": one hub repository, one frontend and one backend.
 # Every value below is an example. Replace it with your own.
@@ -15,6 +17,10 @@ stack:
   id: acme
   # Display name, used in messages and documents.
   name: "ACME platform"
+  # The folder of the PRDs: Ideas' internal hand-off to the Tech-lead, kept out of the project's documentation. An
+  # absolute path, or one starting with ~. The bootstrap writes ~/.local/share/<id>/prd for a new stack. When it is
+  # unset, the PRDs stay in the hub, in hub.prds_dir below, as for a stack installed before this key.
+  # prds_dir: ~/.local/share/acme/prd
 
 # Every repository of the stack. Each entry needs all five keys.
 #   name:        the repository's display name in Orca: the clone's folder name; the bootstrap reads it back
@@ -23,8 +29,8 @@ stack:
 #   remote:      the GitHub repository as owner/repo; the PR monitor polls it
 #   main_branch: the branch features finally land on (main here; some teams use develop)
 #   kind:        one of hub | frontend | backend | docs | infra | other
-# Exactly one repository has kind hub: the Ideas and Tech-lead chats live in it, and it keeps the planning
-# documents (see hub: below). The other kinds select which worker role card applies to a repository.
+# Exactly one repository has kind hub: the Ideas and Tech-lead chats live in it, and it keeps the project's
+# documentation (see hub: below). The other kinds select which worker role card applies to a repository.
 repos:
   - name: acme-hub
     path: ~/src/acme/acme-hub
@@ -34,15 +40,44 @@ repos:
   - { name: acme-web, path: ~/src/acme/acme-web, remote: acme-org/acme-web, main_branch: main, kind: frontend }
   - { name: acme-api, path: ~/src/acme/acme-api, remote: acme-org/acme-api, main_branch: main, kind: backend }
 
-# Where the hub repository keeps its planning documents, as paths relative to the hub's local clone.
-# These are defaults; change them freely to wherever your hub keeps them. Every key is optional.
+# Where the hub repository keeps the project's documentation, which the team writes, as paths relative to the hub's
+# local clone; the PRDs are not part of it (stack.prds_dir above). The bootstrap maps these keys to the
+# documentation the hub already has, and the hub always wins. Only for a hub with no documentation convention does
+# it write the team's numbered layout (docs/setup-guide.md, "Project documentation and PRDs"):
+#   strategy_file: docs/01-strategy/strategy.md
+#   scope_file: docs/01-strategy/scope.md
+#   backlog_file: docs/01-strategy/backlog.md
+#   decisions_file: docs/01-strategy/architecture-decisions.md
+#   discovery_dir: docs/02-discovery
+#   requirements_dir: docs/03-requirements
+#   design_dir: docs/04-architecture-design
+#   client_material_dir: docs/05-client-material
+#   open_questions_file: docs/06-preguntas-abiertas.md
+# Every key is optional; prds_dir, decisions_dir and backlog_file default to the values below, and the agents skip
+# a document whose key is unset. The templates are in agents/templates/.
 hub:
-  # Product requirement documents, one file per feature.
+  # Product requirement documents, one file per feature, when stack.prds_dir is unset: a stack installed before
+  # stack.prds_dir keeps its PRDs here.
   prds_dir: docs/prd
-  # Architecture and product decision records.
+  # Architecture decision records, one file per decision. The Tech-lead writes them.
   decisions_dir: docs/decisions
-  # The backlog file.
+  # The backlog file, by origin, with a suggested classification. The Tech-lead is its only writer.
   backlog_file: BACKLOG.md
+  # Every architecture decision in one file, as entries ADR-001 to ADR-n. When set, it wins over decisions_dir.
+  # decisions_file: docs/decisions.md
+  # The strategy and the scope. Ideas writes them.
+  # strategy_file: docs/strategy.md
+  # scope_file: docs/scope.md
+  # One folder per phase or feature, with requirements.md, use-cases.md and user-stories.md. Ideas writes them.
+  # requirements_dir: docs/requirements
+  # Discovery notes, one <YYYY-MM-DD>-<topic>.md per research. Ideas writes them.
+  # discovery_dir: docs/discovery
+  # Data models and architecture design. The Tech-lead writes them.
+  # design_dir: docs/design
+  # Material from the product owner and their users. People add it; the agents only read it.
+  # client_material_dir: docs/client-material
+  # The questions to the product owner that stay open. Ideas writes them.
+  # open_questions_file: docs/open-questions.md
 
 # The template's default workflow. Every key is optional; the values below are the defaults.
 delivery:
@@ -95,7 +130,8 @@ models:
 
 # Optional workers on other Orca agents (docs/providers.md). Absent or [] means Claude only: every worker is
 # Claude, with models.<seniority> above. Each entry needs all three keys.
-#   agent: the Orca agent id passed to worker-start --agent; [a-z0-9-]+, not claude; no two entries share one
+#   agent: the Orca agent id passed to worker-start --agent; [a-z0-9-]+, not claude. Several entries may share an
+#          agent when their model differs; no two entries share both agent and model
 #   model: the model id passed to worker-start --model; "" when Orca cannot pass one to that agent (opencode2),
 #          and the model then comes from the agent's own config
 #   takes: the task kinds this provider may take, a non-empty list of:
@@ -103,13 +139,21 @@ models:
 #            docs-draft  draft documentation the Tech-lead or a Claude writer finalizes
 #            mechanical  a small, pattern-following code change: rename, lint or format fix, a test that copies
 #                        an existing pattern
-# Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item never
-# goes to a non-Claude worker; Claude reviews every non-Claude worker's output; a provider is used only after its
+#            senior      a unit the seniority table gives to models.senior, when it has no high-risk item; it gets
+#                        the full brief of a Claude senior worker and the verification of a Claude senior unit.
+#                        senior covers developer units only: review, QA and other judgment work stay with Claude
+# Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item goes
+# to Claude, unless conventions: let a senior provider take it, and that unit then gets an independent reviewer;
+# Claude reviews the output of every explore, docs-draft and mechanical unit; a provider is used only after its
 # smoke test passes. The two entries below are an illustrative default; replace them, or write providers: [].
 providers:
   - agent: antigravity
     model: gemini-3.8-flash-medium
     takes: [explore, docs-draft]
+  # A second entry of the same agent, on another model, for senior units:
+  # - agent: antigravity
+  #   model: gemini-4-neon-high
+  #   takes: [senior]
   - agent: opencode2
     model: ""
     takes: [mechanical]

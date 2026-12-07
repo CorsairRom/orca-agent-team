@@ -3,7 +3,8 @@
 A two-chat agent team for [Orca](https://github.com/stablyai/orca) and Claude Code. An **Ideas** chat turns the
 product owner's requests into product requirements, and a **Tech-lead** chat plans, dispatches and reviews the work
 of supervised workers across the repositories of one product stack. The stack is described in one config file, so
-the same team runs on any set of repositories.
+the same team runs on any set of repositories, and [one clone](#one-team-clone-for-every-stack) of this repository
+serves every stack.
 
 To install it, you paste one prompt into a new Orca chat ([Install](#install)). That chat clones this repository if
 needed, builds the config with you, and launches the Ideas and Tech-lead chats, talking through Run mailboxes and
@@ -13,7 +14,7 @@ ready for a first request.
 
 | Role | What it is | What it does |
 | --- | --- | --- |
-| **Ideas** | A permanent Claude Code chat in Orca, in the hub repository's "Ideas" worktree | The only agent the product owner talks to. Refines a request into a PRD (or a reasoned discard), researches read-only, brings the product owner one decision at a time, and hands the work to the Tech-lead |
+| **Ideas** | A permanent Claude Code chat in Orca, in the hub repository's "Ideas" worktree | The only agent the product owner talks to. Refines a request into a PRD (or a reasoned discard), writes the project's requirements, use cases and user stories from it, researches read-only, brings the product owner one decision at a time, and hands the PRD to the Tech-lead |
 | **Tech-lead** | A permanent Claude Code chat in Orca, in the hub's "Tech-lead" worktree, a child of "Ideas" | Triages the work, writes one brief per work unit, starts one supervised worker per unit, merges work units as the [delivery model](./docs/delivery-model.md) says, runs the monitors, and reports to Ideas. It never asks the product owner directly |
 | **Workers** | Orca supervised workers (`orca orchestration worker-start`), one per work unit, in their own worktree | Developers per repository kind, an independent reviewer, QA. Each reads its brief, works, and reports once with `worker_done` |
 
@@ -89,15 +90,30 @@ setup ([providers](./docs/providers.md)).
    only where a step says HUMAN.
    ```
 
-3. Answer its questions. When `config/stack.yaml` does not exist yet, the chat builds it with you: the stack id, the
-   repositories of the stack, the languages and the models. Approve the permission prompts the Agent Dashboard
-   shows, and log in to `gh` or Claude Code if it asks.
+3. Answer its questions. The chat asks for the stack's config file, which the hub repository keeps by default at
+   `<hub path>/agents/stack.yaml`. When there is none yet, the chat builds it with you: the stack id, the
+   repositories of the stack, the languages and the models, and where the hub keeps the project's documentation, and
+   writes it where you choose. Approve the permission
+   prompts the Agent Dashboard shows, and log in to `gh` or Claude Code if it asks.
 4. At the end, the Ideas chat and the Tech-lead chat are open in the hub repository, each with its own Run, the
    monitors run, and one message has gone Ideas → Tech-lead → Ideas. **Talk to Ideas.**
 
 What the installing chat does, step by step, is [`BOOTSTRAP_PROMPT.md`](./BOOTSTRAP_PROMPT.md). After a reboot,
 follow [`docs/reboot.md`](./docs/reboot.md). To remove the team, see the
 [uninstall steps](./docs/setup-guide.md#uninstall).
+
+## One team clone for every stack
+
+Clone this repository once, and let every stack on the machine run from that clone: the rules are the same for every
+stack, and what is stack-specific lives in each stack's config file, in its hub repository.
+
+- **Keep that runtime clone on the main branch, and never develop in it.** Develop in another clone or in a git
+  worktree.
+- **Update it between features.** A pull changes the rules of every running team at once.
+- **A stack whose config lives in its own clone** moves to the shared one by
+  [moving a stack](./docs/setup-guide.md#moving-a-stack-to-the-shared-clone).
+
+The reasons are in the [setup guide](./docs/setup-guide.md#one-team-clone-for-every-stack).
 
 ## Several teams
 
@@ -108,19 +124,22 @@ To add one, paste the install prompt into a new Orca chat with this sentence add
 
 ## Configuring the stack
 
-Everything stack-specific lives in `config/stack.yaml`, your local copy; `.gitignore` keeps it out of commits. The commented example is [`config/stack.example.yaml`](./config/stack.example.yaml); it uses a
-made-up stack called "acme".
+Everything stack-specific lives in the stack's config file, whose absolute path the env file records as
+`STACK_CONFIG_FILE`: by default `<hub path>/agents/stack.yaml` in the hub repository, or any path picked at install.
+`config/stack.yaml` in this clone keeps working, and `.gitignore` keeps it out of commits. The commented example is
+[`config/stack.example.yaml`](./config/stack.example.yaml); it uses a made-up stack called "acme".
 
 | Section | What it sets |
 | --- | --- |
-| `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display |
-| `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the planning documents are kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
-| `hub` | Where the hub keeps PRDs, decisions and the backlog |
+| `stack` | `id` (lowercase, digits and dashes) names the local-share tree `~/.local/share/<id>/`, which holds every local path of the team; `name` is for display; `prds_dir`, set by the bootstrap for a new stack, keeps the PRDs, Ideas' internal hand-off to the Tech-lead, in that tree instead of the hub |
+| `repos[]` | Every repository of the stack: Orca name, local path, GitHub `owner/repo`, main branch and `kind`. Exactly one repository is the `hub`, where Ideas and the Tech-lead live and the project's documentation is kept. The other kinds (`frontend`, `backend`, `docs`, `infra`, `other`) pick the developer role card |
+| `hub` | Where the hub keeps the project's documentation, which the team writes: strategy, scope, backlog, architecture decisions, requirements, use cases and user stories, discovery notes, design, client material and open questions; and the PRDs of a stack without `stack.prds_dir`. The bootstrap maps it to the hub's own documentation, which always wins, and uses the team's numbered layout only for a hub that has none ([project documentation](./docs/setup-guide.md#project-documentation-and-prds)) |
 | `delivery` | The switches of the default workflow ([delivery model](./docs/delivery-model.md)) |
 | `conventions` | Free-form team rules the Tech-lead passes into every brief; a new project starts with none |
 | `memory` | The Engram project key every chat uses, and the topic prefix |
 | `language` | The language of the conversation with the product owner, of artifacts, and of app copy, plus free-form app-copy rules |
 | `models` | Model and effort for Ideas, the Tech-lead and each worker seniority |
+| `providers` | Workers on other Orca agents, and the task kinds each one takes ([providers](./docs/providers.md)) |
 | `orca` | The three Orca settings the setup expects |
 | `monitors` | Poll intervals, the PR author filter and the merged-PR window |
 
@@ -128,8 +147,8 @@ Nothing parses the YAML locally. A chat reads it and writes a shell-sourceable e
 `~/.local/share/<id>/stack.env` (one per [team](#several-teams)), which the monitors and the checklists source; how, and every key, is in
 [Writing the env file](./tools/README.md#writing-the-env-file).
 
-**After a change to `config/stack.yaml`:** ask Ideas or the Tech-lead of each team to regenerate its `stack.env` from
-`config/stack.yaml` ([Writing the env file](./tools/README.md#writing-the-env-file)), then the Tech-lead restarts
+**After a change to the config file** (`STACK_CONFIG_FILE`): ask Ideas or the Tech-lead of each team to regenerate
+its `stack.env` from it ([Writing the env file](./tools/README.md#writing-the-env-file)), then the Tech-lead restarts
 the monitors from its own chat ([start lines](./tools/README.md#start)). A new repository also needs `orca repo add`
 ([setup guide](./docs/setup-guide.md#register-the-repositories)).
 
@@ -142,7 +161,7 @@ the monitors from its own chat ([start lines](./tools/README.md#start)). A new r
 | [`agents/README.md`](./agents/README.md) | The operating manual: lifecycle, roles, delivery, links to every card and template |
 | [`agents/team-conventions.md`](./agents/team-conventions.md) | Rules for everything an agent writes |
 | [`agents/roles/`](./agents/roles/) | One card per role |
-| [`agents/templates/`](./agents/templates/) | PRD, brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
+| [`agents/templates/`](./agents/templates/) | PRD, the project's documentation (strategy, scope, backlog, architecture decisions, architecture design, requirements, use cases, user stories, discovery, open questions), brief, worker report, test plan, and the after-start checklists of [Ideas](./agents/templates/after-start-ideas.md) and the [Tech-lead](./agents/templates/after-start-tech-lead.md) |
 | [`tools/`](./tools/README.md) | The env file, the PR monitor and the worker watch |
 | [`docs/setup-guide.md`](./docs/setup-guide.md) | The setup guide, step by step, with the reasons |
 | [`docs/reboot.md`](./docs/reboot.md) | What to do after a reboot or when a chat is reopened |

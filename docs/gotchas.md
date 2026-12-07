@@ -342,9 +342,11 @@ plain id, and `worker-start` takes no `--effort` for it.
 Orca's permission setting for Antigravity defaults to full access: nothing stops a write or a command. Under a
 loose brief the model reads unrelated files and runs exploratory commands such as `env`, `ps` and `find`.
 
-**What to do:** a brief for it lists the exact files and commands allowed and forbids everything else
-([brief template](../agents/templates/brief.md)); it never takes a high-risk unit
-([providers](./providers.md#when-the-team-uses-them)).
+**What to do:** a brief for an `explore`, `docs-draft` or `mechanical` unit lists the exact files and commands
+allowed and forbids everything else ([brief template](../agents/templates/brief.md)). An entry with
+`takes: [senior]` gets the full brief a Claude senior worker gets, and takes a high-risk unit only when the stack's
+`conventions:` allow it, then with an independent reviewer ([providers](./providers.md#when-the-team-uses-them)).
+Full access applies to that senior unit too: no exact-files list limits it, only its brief and the project's rules.
 
 ### Orca cannot pass a model to OpenCode v2
 

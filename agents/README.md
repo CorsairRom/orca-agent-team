@@ -8,7 +8,7 @@ talk, how workers are dispatched, and the rules for review, QA, memory and clean
 | --- | --- |
 | [`team-conventions.md`](./team-conventions.md) | The general rules for everything an agent writes: languages, PRs and commits, commands, files |
 | [`roles/`](./roles/) | One card per role: [Ideas](./roles/ideas/SKILL.md), [tech lead](./roles/tech-lead/SKILL.md), [reviewer](./roles/reviewer/SKILL.md), [QA](./roles/qa/SKILL.md), and one developer card per repository kind |
-| [`templates/`](./templates/) | [PRD](./templates/prd.md), [brief](./templates/brief.md), [worker report](./templates/worker-report.md), [test plan](./templates/test-plan.md), and the after-start checklists of [Ideas](./templates/after-start-ideas.md) and the [tech lead](./templates/after-start-tech-lead.md) |
+| [`templates/`](./templates/) | [PRD](./templates/prd.md); the project's documentation: [strategy](./templates/strategy.md), [scope](./templates/scope.md), [backlog](./templates/backlog.md), [architecture decisions](./templates/architecture-decisions.md), [architecture design](./templates/architecture-design.md), [requirements](./templates/requirements.md), [use cases](./templates/use-cases.md), [user stories](./templates/user-stories.md), [discovery](./templates/discovery.md), [open questions](./templates/open-questions.md); [brief](./templates/brief.md), [worker report](./templates/worker-report.md), [test plan](./templates/test-plan.md), and the after-start checklists of [Ideas](./templates/after-start-ideas.md) and the [tech lead](./templates/after-start-tech-lead.md) |
 | [`../docs/delivery-model.md`](../docs/delivery-model.md) | The default delivery: one integration branch per feature, work-unit PRs, who merges |
 | [`../docs/setup-guide.md`](../docs/setup-guide.md) | Building the whole setup on a machine |
 | [`../docs/reboot.md`](../docs/reboot.md) | What to do after a reboot or a chat reopen |
@@ -22,9 +22,9 @@ This is the only placeholder table; every other file links here. The cards, temp
 Wherever they show a `<...>` placeholder, use its value; a bash block uses the env-file key beside it instead
 ([Writing the env file](../tools/README.md#writing-the-env-file) lists every key).
 
-In the "Who fills it" column, **config** means the human sets the value in `config/stack.yaml` (bootstrap step 2,
-or a later config change), and **env file** means the chat that writes the env file derives it (bootstrap step 3,
-and again after every config change).
+In the "Who fills it" column, **config** means the human sets the value in the stack's config file,
+`STACK_CONFIG_FILE` (bootstrap step 2, or a later config change), and **env file** means the chat that writes the
+env file derives it (bootstrap step 3, and again after every config change).
 
 | Placeholder or key | Meaning | Who fills it | When |
 | --- | --- | --- | --- |
@@ -33,15 +33,19 @@ and again after every config change).
 | `<team dir>`, `TEAM_DIR` | `~/.local/share/<stack.id>` for the default team, `~/.local/share/<stack.id>/teams/<team id>` for a named team: every local path of one team | Env file | Install |
 | `<env file>`, `STACK_ENV_FILE` | `<team dir>/stack.env`; the first and resume prompts of both chats name it | Env file | Install |
 | `<stack.name>`, `STACK_NAME` | `stack.name`, the display name, such as `ACME platform` | Config | Install |
-| `<hub path>`, `HUB_PATH` | The local clone of the repository of kind `hub`: Ideas and the tech lead work in its worktrees, and it keeps the planning documents | Config | Install |
-| `<hub.prds_dir>`, `<hub.decisions_dir>`, `<hub.backlog_file>`; `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | Where the hub keeps PRDs, decisions and the backlog, relative to the hub (defaults `docs/prd`, `docs/decisions`, `BACKLOG.md`) | Config | Install |
+| `<hub path>`, `HUB_PATH` | The local clone of the repository of kind `hub`: Ideas and the tech lead work in its worktrees, and it keeps the project's documentation | Config | Install |
+| `<hub.prds_dir>`, `<hub.decisions_dir>`, `<hub.backlog_file>`; `HUB_PRDS_DIR`, `HUB_DECISIONS_DIR`, `HUB_BACKLOG_FILE` | Where the hub keeps PRDs (only for a stack without `stack.prds_dir`), decisions (one file per decision) and the backlog, relative to the hub (defaults `docs/prd`, `docs/decisions`, `BACKLOG.md`) | Config | Install |
+| `<prds dir>`, `PRDS_DIR` | The absolute folder of the PRDs, one `<slug>.md` per feature: Ideas' internal hand-off to the tech lead, not the project's documentation. `stack.prds_dir`, which the bootstrap sets to `~/.local/share/<stack.id>/prd` for a new stack; `<hub path>/<hub.prds_dir>` when it is unset. An env file without `PRDS_DIR` means `$HUB_PATH/$HUB_PRDS_DIR` | Config | Install |
+| `<hub.strategy_file>`, `<hub.scope_file>`, `<hub.decisions_file>`; `HUB_STRATEGY_FILE`, `HUB_SCOPE_FILE`, `HUB_DECISIONS_FILE` | Optional: the hub's strategy, its scope, and every decision in one file (ADR-001 to ADR-n), relative to the hub; empty when unset, and an agent then skips that document. `<hub.decisions_file>` wins over `<hub.decisions_dir>` ([project documentation](../docs/setup-guide.md#project-documentation-and-prds)) | Config | Install |
+| `<hub.requirements_dir>`, `<hub.discovery_dir>`, `<hub.design_dir>`, `<hub.client_material_dir>`, `<hub.open_questions_file>`; `HUB_REQUIREMENTS_DIR`, `HUB_DISCOVERY_DIR`, `HUB_DESIGN_DIR`, `HUB_CLIENT_MATERIAL_DIR`, `HUB_OPEN_QUESTIONS_FILE` | Optional, relative to the hub: the requirements, use cases and user stories (one folder per phase or feature), the discovery notes, the architecture design, the client material (people add it; agents only read it) and the open questions to the product owner; empty when unset, and an agent then skips that document ([project documentation](../docs/setup-guide.md#project-documentation-and-prds)) | Config | Install |
 | `<repo path>`, `REPO_<i>_PATH` | A repository's local clone, from `repos[]` | Config | Install |
 | `<main-line>`, `REPO_<i>_MAIN_BRANCH`, `HUB_MAIN_BRANCH` | A repository's `main_branch` in `repos[]`, usually `main` | Config | Install |
 | `<engram project>`, `ENGRAM_PROJECT` | `memory.engram_project`: the Engram project key every chat and worker uses | Config | Install |
 | `<prefix>`, `TOPIC_PREFIX` | `memory.topic_prefix`: the first segment of every topic key | Config | Install |
 | `<model>`, `<effort>`; `MODEL_<KEY>`, `EFFORT_<KEY>` | A role's or a seniority level's `models.<key>.model` and `.effort` | Config | Install |
 | `PROVIDER_COUNT`; `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | The optional `providers:` list: how many, and per entry the Orca agent id, the model id (possibly empty) and the task kinds it takes ([providers](./roles/tech-lead/SKILL.md#providers)) | Config | Install |
-| `<team repo>`, `TEAM_REPO` | The local clone of this repository | Env file | Install |
+| `<team repo>`, `TEAM_REPO` | The local clone of this repository whose rules the team follows: role cards, templates and monitors. One clone serves every stack ([one team clone](../docs/setup-guide.md#one-team-clone-for-every-stack)) | Env file | Install |
+| `<config file>`, `STACK_CONFIG_FILE` | The absolute path of the stack's config file, by default `<hub path>/agents/stack.yaml`; `<team repo>/config/stack.yaml` for an env file that sets none. Only the bootstrap and a rewrite of the env file read it | The installing chat, asking the human | Install, or when the stack moves its config |
 | `<ideas dir>`, `IDEAS_DIR` | `<team dir>/ideas`: Ideas' durable folder | Env file | Install |
 | `<tech-lead dir>`, `TECH_LEAD_DIR` | `<team dir>/tech-lead`: the tech lead's durable folder | Env file | Install |
 | `<ideas worktree name>`, `<tech-lead worktree name>`; `IDEAS_WORKTREE_NAME`, `TECH_LEAD_WORKTREE_NAME` | `Ideas` and `Tech-lead`, or `Ideas-<team id>` and `Tech-lead-<team id>` for a named team | Env file | Install |
@@ -85,7 +89,8 @@ to Run. Workers start no workers of their own, although Orca 1.4.251 and later a
 ## Quick path
 
 1. **The product owner refines a request in the Ideas chat**, which writes a PRD from
-   [`templates/prd.md`](./templates/prd.md) into `<hub path>/<hub.prds_dir>/`, or a reasoned discard.
+   [`templates/prd.md`](./templates/prd.md) into `<prds dir>`, or a reasoned discard. From the PRD, Ideas writes the
+   feature's requirements, use cases and user stories into the hub's documentation.
 2. **The tech lead triages it**: type, repositories, lane and seniority. It rejects work outside the stack's
    repositories (`repos[]`), with the reason.
 3. **The tech lead plans the feature in Orca**: in its standing Run, one task per work unit, a contract task first
@@ -152,8 +157,8 @@ uses the `dev-docs` card.
 
 | Role | Card | Writes | Runs as | Seniority |
 | --- | --- | --- | --- | --- |
-| Ideas | [ideas](./roles/ideas/SKILL.md) | PRDs in the hub, never code | Permanent chat | `models.ideas` |
-| Tech lead | [tech-lead](./roles/tech-lead/SKILL.md) | Briefs, test plans, hub notes, never product code | Permanent chat | `models.tech_lead` |
+| Ideas | [ideas](./roles/ideas/SKILL.md) | PRDs in `<prds dir>`; in the hub, the strategy, the scope, the requirements, use cases and user stories, discovery notes and open questions; never code | Permanent chat | `models.ideas` |
+| Tech lead | [tech-lead](./roles/tech-lead/SKILL.md) | Briefs, test plans, hub notes: the backlog, the architecture decisions and the design; never product code | Permanent chat | `models.tech_lead` |
 | Frontend developer | [dev-frontend](./roles/dev-frontend/SKILL.md) | Repositories of kind `frontend` | Orca worker | Per task |
 | Backend developer | [dev-backend](./roles/dev-backend/SKILL.md) | Repositories of kind `backend` | Orca worker | Per task |
 | Docs developer | [dev-docs](./roles/dev-docs/SKILL.md) | Repositories of kind `docs` | Orca worker | Per task |
@@ -201,8 +206,12 @@ the template's default reading of each level; change it to suit the team.
 | Junior | `models.junior` | Mechanical work: docs, renames, a test of a known shape |
 
 Ideas and the tech lead use `models.ideas` and `models.tech_lead`. A worker runs another Orca agent only through
-the config's optional `providers:` list, for the task kinds each entry takes, never for a unit with a high-risk
-item, and only after its smoke test passes; Claude reviews its output. The tech lead routes by it
+the config's optional `providers:` list, for the task kinds each entry takes, and only after its smoke test passes.
+A provider that takes `senior` may take a unit this table gives to `models.senior` when it has no high-risk item;
+it gets the full brief and the verification of a Claude senior unit. `senior` covers developer units only: review,
+QA and other judgment work stay with Claude. A unit with a high-risk item goes to Claude, unless the `conventions:`
+let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of every
+`explore`, `docs-draft` and `mechanical` unit. The tech lead routes by it
 ([Providers](./roles/tech-lead/SKILL.md#providers); [running workers on other providers](../docs/providers.md)).
 
 ## The Run mailboxes
@@ -274,7 +283,8 @@ orca orchestration worker-start \
 ```
 
 - **Another agent.** A unit routed to a provider uses the dispatch lines of the tech lead's
-  [Providers](./roles/tech-lead/SKILL.md#providers) section, and its brief fills "For a non-Claude worker".
+  [Providers](./roles/tech-lead/SKILL.md#providers) section. The brief of an `explore`, `docs-draft` or
+  `mechanical` unit fills "For a non-Claude worker"; a `senior` unit's brief is a Claude senior worker's.
 - **Durable briefs.** Each brief is a file in `<tech-lead dir>/briefs/`, never under `/tmp`. Check it exists before
   `worker-start`: a missing file is passed to the worker as a bare path. Write its path in full in `--spec`; a `~`
   inside quotes is not expanded.
@@ -323,8 +333,10 @@ orca orchestration worker-start \
 
 ## Review and QA
 
-- **Non-Claude output:** Claude, the tech lead or a Claude reviewer, reviews every non-Claude worker's output
-  before it is merged or used ([providers](./roles/tech-lead/SKILL.md#providers)).
+- **Non-Claude output:** Claude, the tech lead or a Claude reviewer, reviews the output of every non-Claude
+  `explore`, `docs-draft` and `mechanical` unit before it is merged or used
+  ([providers](./roles/tech-lead/SKILL.md#providers)). A `senior` provider's unit gets the reviews below, like a
+  Claude unit.
 - **Reviewer** ([card](./roles/reviewer/SKILL.md)): fresh context, read-only, runs the checks itself. One for every
   high-risk unit, per unit, with the correction rounds of the [template defaults](#template-defaults) and a recheck
   limited to those blockers, never a new full review. When no unit was high risk, one reviewer on the integrated

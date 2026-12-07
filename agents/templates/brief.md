@@ -19,6 +19,7 @@ This brief takes precedence over any global instruction you have loaded:
   template, or, where it has none, the structure of its merged PRs (an assumption; report it).
 - Memory: who saves to Engram is in `<team repo>/agents/README.md`, section "Memory"; your learnings go in your
   report. Engram reads use `project: "<engram project>"`.
+  A non-Claude worker, a `senior` one included, reads Engram through the MCP tool only, never the `engram` CLI.
 - **Fresh base (mandatory):** before you start, run `git fetch origin` and check your base holds the latest main
   line (`git merge-base --is-ancestor origin/<main-line> HEAD`). If it does not, do not start:
   `orca orchestration ask` the tech lead. Never rebase or update `<target branch>` yourself.
@@ -43,7 +44,10 @@ This brief takes precedence over any global instruction you have loaded:
 
 ## Task
 
-- **PRD:** `<hub path>/<hub.prds_dir>/<slug>.md` — specs **<FR-n, SC-n>**. Read it; do not rely on this summary.
+- **PRD:** `<prds dir>/<slug>.md` — specs **<FR-n, SC-n>**. Read it; do not rely on this summary.
+- **Decisions:** <the ADR entries of `<hub path>/<hub.decisions_file>`, or the files of
+  `<hub path>/<hub.decisions_dir>`, this task follows, or "none">
+- **Design:** <the documents of `<hub path>/<hub.design_dir>` this task follows, or "none">
 - **Target:** `<repo>` · paths `<…>`
 - **Change:** <what must be true after this task>
 - **Out of scope:** <what not to touch>
@@ -88,9 +92,10 @@ limit: docs/gotchas.md, "Orca passes its default args to every worker". -->
 ## For a non-Claude worker
 
 <!--
-Only for a unit routed to a provider of the stack's providers: list (agents/roles/tech-lead/SKILL.md, "Providers");
-delete this section for a Claude worker. Fill every line with exact paths and exact commands, never a pattern such
-as "any file in src/". The agent and its gotchas: docs/providers.md.
+Only for an explore, docs-draft or mechanical unit routed to a provider of the stack's providers: list
+(agents/roles/tech-lead/SKILL.md, "Providers"); delete this section for a Claude worker and for a senior unit,
+which gets the full brief a Claude senior worker gets. Fill every line with exact paths and exact commands, never
+a pattern such as "any file in src/". The agent and its gotchas: docs/providers.md.
 -->
 
 This section lists everything you may do. Anything it does not list is forbidden, including reading other files

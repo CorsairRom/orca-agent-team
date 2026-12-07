@@ -1,8 +1,12 @@
 # PRD — <feature in one line>
 
 <!--
-Written by Ideas into the hub (<hub.prds_dir>/<slug>.md, wherever the hub keeps PRDs), in language.artifacts,
-once the idea is refined. Short and dense. No implementation detail: say what must be true, not how to build it.
+Written by Ideas into <prds dir>/<slug>.md, in language.artifacts, once the idea is refined, after reading the
+hub's strategy (<hub.strategy_file>), scope (<hub.scope_file>) and decisions (<hub.decisions_file> or
+<hub.decisions_dir>) where those keys are set. The PRD is Ideas' internal hand-off to the tech lead, not the
+project's documentation: for a new stack, <prds dir> lies outside every repository. From it, Ideas writes the
+feature's requirements, use cases and user stories into the hub, and lists their ids under "Documentation".
+Short and dense. No implementation detail: say what must be true, not how to build it.
 A bug uses the "Bug" section instead of the requirements' stories.
 -->
 
@@ -10,6 +14,8 @@ A bug uses the "Bug" section instead of the requirements' stories.
 - **Repositories:** <names from repos[] this touches>
 - **Requested by:** <the product owner, or the user group it comes from>
 - **Date:** YYYY-MM-DD
+- **Documentation:** <the E-nn, UC-nn and HU-nn this PRD covers, in `<hub.requirements_dir>/<phase or feature>/`, or
+  "none" when `hub.requirements_dir` is unset>
 
 ## Problem
 
@@ -54,4 +60,4 @@ about product behaviour is not ready.
 
 Appended, never rewritten. Decisions of the product owner are quoted verbatim.
 
-- YYYY-MM-DD — <decision> (<the product owner | the tech lead>)
+- YYYY-MM-DD — <decision> (<the product owner | the tech lead>; <ADR-NNN, when the hub's decisions record it>)

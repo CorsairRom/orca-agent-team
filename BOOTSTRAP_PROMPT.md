@@ -3,7 +3,7 @@
 You are the **installing chat**: a Claude Code chat in Orca that the human asked to install this agent team. You
 are neither Ideas nor the Tech-lead. Execute this file end to end, in order. At the end:
 
-- `config/stack.yaml` describes the human's stack;
+- the stack's config file, `<config file>`, describes the human's stack, and the env file records its path;
 - the Ideas chat and the Tech-lead chat run in two worktrees of the hub repository, each launched by you as a fresh
   chat, each with its own Run and run-id file;
 - the two monitors run in tmux, started by the Tech-lead;
@@ -31,7 +31,7 @@ are neither Ideas nor the Tech-lead. Execute this file end to end, in order. At 
 - Every placeholder in `<...>`, its env-file key, who fills it and when, is in the
   [placeholder table](./agents/README.md#placeholders). Once step 3 has run, the env file sets the keys:
   `<ideas dir>` is `$IDEAS_DIR`, `<bootstrap dir>` is `$BOOTSTRAP_DIR`, and so on.
-- No bash step reads `config/stack.yaml`: you read it with the file tool, and every bash step takes its values from
+- No bash step reads the config file: you read it with the file tool, and every bash step takes its values from
   the env file of step 3.
 - The Bash tool runs the human's login shell, which may be zsh. A block that needs bash (`${!var}`, `for ((...))`,
   arrays) is written as `bash -c '...'`; run it exactly so.
@@ -74,9 +74,21 @@ before installing anything.
 
 ## Step 2. The config
 
-Read `<team repo>/config/stack.yaml` with the file tool.
+The stack's config file, `<config file>`, may live anywhere. Its default place is the hub repository, at
+`<hub path>/agents/stack.yaml`, because one clone of this repository serves every stack
+([one team clone](./docs/setup-guide.md#one-team-clone-for-every-stack)); `<team repo>/config/stack.yaml` keeps
+working. Step 3 records its absolute path in the env file as `STACK_CONFIG_FILE`, and every later rewrite of the
+env file reads the file it names.
 
-**If it exists,** show the human its `stack`, `repos` and `models` sections and go to step 3.
+**Ask the human** whether the stack already has a config file, and its path. Propose the path the install prompt
+names, if any; else `<team repo>/config/stack.yaml` when that file exists. Expand a leading `~` to the home
+directory, and read the file with the file tool.
+
+**If it exists,** show the human its `stack.id` and `stack.name` and **ask** whether that is the stack being
+installed: in a shared team clone, `<team repo>/config/stack.yaml` may be another stack's, such as a symlink to
+another hub's config. If it is not, treat the stack as new: build its config below, at `<hub path>/agents/stack.yaml`
+or a path the human picks. If it is, keep its absolute path as `<config file>`, show the human its `stack`, `repos`
+and `models` sections, and go to step 3.
 
 **If it is missing, build it with the human.** Start from a copy of
 [`config/stack.example.yaml`](./config/stack.example.yaml), whose comments explain every key, and **ask the
@@ -87,7 +99,7 @@ human**, one question at a time:
 2. **The repositories of the stack.** For each one: its local path, or its GitHub `owner/repo` and the path to
    clone it to. Right after the answer, clone each repository that has no local clone yet, after telling the
    human: `gh repo clone <owner/repo> <path>`. Then ask which one is the **hub**, where Ideas and the Tech-lead
-   live and the planning documents are kept, and the kind of each other one (`frontend`, `backend`, `docs`,
+   live and the project's documentation is kept, and the kind of each other one (`frontend`, `backend`, `docs`,
    `infra` or `other`). Fill `name`, `remote` and `main_branch` yourself from each clone, and show them:
 
    ```bash
@@ -112,19 +124,65 @@ the human** for the new team's id (lowercase letters, digits and hyphens, such a
 second default team. Refuse an id whose `~/.local/share/<stack.id>/teams/<team id>/tech-lead/run-id.txt` is not
 empty: that team exists, and its chats are resumed ([`docs/reboot.md`](./docs/reboot.md)), not installed again.
 
+**Then where it lives.** **Ask the human** where to write the config, proposing `<hub path>/agents/stack.yaml`
+with the hub's path from question 2. They may pick any other path, `<team repo>/config/stack.yaml` included. When
+the path already holds a config file, show its `stack.id` and `stack.name` first, and never write over another
+stack's file. Keep its absolute path as `<config file>`. You do not commit it: whether the hub repository tracks it
+is the human's decision.
+
+**Then the project's documentation and the PRDs**
+([project documentation and PRDs](./docs/setup-guide.md#project-documentation-and-prds)). Before you write `hub`,
+inspect the hub repository with the file tool: the documentation rules in its `AGENTS.md` or `CLAUDE.md`, the
+existing `docs/` tree, strategy or scope documents, a backlog, ADR or decisions files, requirements, use cases or
+user stories, discovery or research notes, data models or design documents, material from the client, and a list of
+open questions. Map each `hub` key to what exists:
+
+- `strategy_file`, `scope_file` and `backlog_file`;
+- `decisions_file` (every decision in one file) or `decisions_dir` (one file per decision);
+- `requirements_dir` (the requirements, use cases and user stories, one folder per phase or feature),
+  `discovery_dir`, `design_dir`, `client_material_dir` and `open_questions_file`.
+
+Show the human the mapping, key by key, with the path you found for each; the repository always wins. Where the hub
+has nothing for a key, propose a path that follows its convention; the human may leave out any key the example
+comments out, and the agents then skip that document.
+
+Only when the hub has no documentation convention, use the team's numbered layout:
+
+| Key | Value |
+| --- | --- |
+| `strategy_file` | `docs/01-strategy/strategy.md` |
+| `scope_file` | `docs/01-strategy/scope.md` |
+| `backlog_file` | `docs/01-strategy/backlog.md` |
+| `decisions_file` | `docs/01-strategy/architecture-decisions.md`, with ADR-001 to ADR-n in one file |
+| `discovery_dir` | `docs/02-discovery`, with one `<YYYY-MM-DD>-<topic>.md` per research |
+| `requirements_dir` | `docs/03-requirements`, with `requirements.md`, `use-cases.md` and `user-stories.md` in one folder per phase or feature |
+| `design_dir` | `docs/04-architecture-design` |
+| `client_material_dir` | `docs/05-client-material`, which only people write |
+| `open_questions_file` | `docs/06-preguntas-abiertas.md` |
+
+The PRDs are not project documentation: they are Ideas' internal hand-off to the Tech-lead. Write
+`stack.prds_dir: ~/.local/share/<stack.id>/prd`, with the stack id of question 1, and remove `hub.prds_dir`, which
+only a stack without `stack.prds_dir` uses. Show it with the mapping.
+
+You create no document and no folder: each writer creates a document when it first needs it, and no folder exists
+before its first document. Write every key of `hub` the human confirmed explicitly into the config, the defaults
+included.
+
 Every other key keeps the example's value: `memory.engram_project` is the hub's `name`, `memory.topic_prefix` is the
-stack id, and `hub`, `delivery`, `conventions` (empty), `orca` and `monitors` stay as in the example. Write the
-result to `<team repo>/config/stack.yaml` with the editor tool, show the whole file to the human, and ask them to
+stack id, and `delivery`, `conventions` (empty), `orca` and `monitors` stay as in the example. Write the
+result to `<config file>` with the editor tool, show the whole file to the human, and ask them to
 confirm it. Change what they ask, then go on.
 
 ## Step 3. Write the env file
 
-Write the env file and the conventions file from `config/stack.yaml` and `<team id>` by following
+Write the env file and the conventions file from `<config file>` and `<team id>` by following
 [Writing the env file](./tools/README.md#writing-the-env-file) in `tools/README.md`, all four of its steps. It
-validates the config first: when it finds a problem, tell the human every problem, fix them in `config/stack.yaml`
+validates the config first: when it finds a problem, tell the human every problem, fix them in `<config file>`
 with the human, and run this step again.
 
-**Expected:** its read-back shows `TEAM_ID` and `TEAM_DIR` for the chosen team, `HUB_PATH` as an absolute path, `REPO_COUNT` equal to the number of repositories,
+**Expected:** its read-back shows `TEAM_ID` and `TEAM_DIR` for the chosen team, `STACK_CONFIG_FILE` equal to
+`<config file>`, `HUB_PATH` as an absolute path, `PRDS_DIR` equal to `<STACK_DIR>/prd` for a new stack, or
+to the hub's PRD folder for a config without `stack.prds_dir`, `REPO_COUNT` equal to the number of repositories,
 the model and effort of Ideas and the Tech-lead, and one line per repository.
 
 Shell variables do not survive between Bash calls, so every later bash block starts by sourcing the env file:
@@ -173,7 +231,7 @@ done
 
 **Expected:** one line per repository, none `NOT-REGISTERED`: every `REPO_<i>_PATH` appears in `orca repo list`.
 `displayName` is the field `orca repo list --json` prints for a repository's name. Where `registered` differs from
-`config`, write the registered name into that repository's `name` in `config/stack.yaml` with the editor tool, and
+`config`, write the registered name into that repository's `name` in `<config file>` with the editor tool, and
 write the env file again (step 3).
 
 ## Step 5. Create the durable folders, the Engram project and the two hub worktrees
@@ -354,7 +412,8 @@ shows.
 
 Report to the human:
 
-- the path of `config/stack.yaml`, the team id (or "default") and its env file, the two worktree paths, the two Run ids, and the two monitor sessions;
+- the path of the config file, `STACK_CONFIG_FILE`, the team id (or "default") and its env file, the two worktree
+  paths, the two Run ids, and the two monitor sessions;
 - the handshake and the round-trip token, and whether each came back;
 - every step that failed or needed a HUMAN action, and every `(unverified)` line whose output differed from
   **Expected**.

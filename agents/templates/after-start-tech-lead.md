@@ -9,12 +9,12 @@ mailboxes), docs/reboot.md and docs/gotchas.md.
 
 Ideas is reached only through its Run mailbox, never by typing into its chat.
 
-Every command block starts by loading the stack's env file, written from `config/stack.yaml` as
-[`tools/README.md`](../../tools/README.md#writing-the-env-file) describes: `. <env file>`. `<env file>` is the env file the prompt that started this turn names; a prompt that names none means the default team's, `~/.local/share/<stack.id>/stack.env` ([teams](../../tools/README.md#teams)).
+Every command block starts by loading the stack's env file, written from the stack's config file
+(`STACK_CONFIG_FILE`) as [`tools/README.md`](../../tools/README.md#writing-the-env-file) describes: `. <env file>`. `<env file>` is the env file the prompt that started this turn names; a prompt that names none means the default team's, `~/.local/share/<stack.id>/stack.env` ([teams](../../tools/README.md#teams)).
 Shell variables do not survive between Bash calls, so load it in each block. It sets `$TECH_LEAD_DIR`
 (`<tech-lead dir>`), `$TECH_LEAD_RUN_ID_FILE`, `$IDEAS_RUN_ID_FILE`, `$STACK_ID`, `$STACK_NAME`, `$TEAM_REPO`,
 `$ENGRAM_PROJECT`, `$TOPIC_PREFIX`, `$INVENTORY_TOPIC` and the `REPO_<i>_*` keys
-([placeholders](../README.md#placeholders)). No command here reads `config/stack.yaml`. If the env file sets no `TEAM_DIR`, it predates [teams](../../tools/README.md#teams): write it again first, with an empty `<team id>`, by [Writing the env file](../../tools/README.md#writing-the-env-file).
+([placeholders](../README.md#placeholders)). No command here reads the config file. If the env file sets no `TEAM_DIR`, it predates [teams](../../tools/README.md#teams): write it again first, with an empty `<team id>`, by [Writing the env file](../../tools/README.md#writing-the-env-file).
 
 ## Run it in this order
 
