@@ -19,6 +19,7 @@ This brief takes precedence over any global instruction you have loaded:
   template, or, where it has none, the structure of its merged PRs (an assumption; report it).
 - Memory: who saves to Engram is in `<team repo>/agents/README.md`, section "Memory"; your learnings go in your
   report. Engram reads use `project: "<engram project>"`.
+  A non-Claude worker, a `senior` one included, reads Engram through the MCP tool only, never the `engram` CLI.
 - **Fresh base (mandatory):** before you start, run `git fetch origin` and check your base holds the latest main
   line (`git merge-base --is-ancestor origin/<main-line> HEAD`). If it does not, do not start:
   `orca orchestration ask` the tech lead. Never rebase or update `<target branch>` yourself.
