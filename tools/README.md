@@ -73,10 +73,10 @@ the default team ([teams](#teams)).
 | `language.app_copy_rules` | Optional; a list of strings |
 | `models.<role>.model` | Required for each of `ideas`, `tech_lead`, `senior`, `mid`, `junior`; a non-empty string, a Claude Code model id |
 | `models.<role>.effort` | Required for the same five; one of `low`, `medium`, `high`, `xhigh`, `max` |
-| `providers` | Optional; a list of mappings; no two entries with the same `agent`. Absent or `[]` means every worker is Claude |
+| `providers` | Optional; a list of mappings. Several entries may share an `agent` when their `model` differs; no two entries share both `agent` and `model`. Absent or `[]` means every worker is Claude |
 | `providers[i].agent` | Required; an Orca agent id matching `[a-z0-9-]+`, not `claude` |
 | `providers[i].model` | Required; a string, possibly empty (`""`) |
-| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical` |
+| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical`, `senior` |
 | `orca.chat_ui`, `orca.agent_sleep`, `orca.agent_dashboard` | Optional booleans |
 | `monitors.pr_interval_seconds`, `monitors.watch_interval_seconds` | Optional integers, 1 or more |
 | `monitors.pr_author` | Optional; a non-empty string |
@@ -417,7 +417,7 @@ nothing. A team whose file does not exist sees every PR of the account, as befor
 - **Example config**: yq v4.54.1, downloaded on the runner only, checks that `config/stack.example.yaml` parses,
   has exactly one repository of kind `hub`, and has every key the [env file table](#writing-the-env-file) maps.
   It also checks `providers`: each entry has `agent`, `model` and `takes`, and every `takes` value is one of
-  `explore`, `docs-draft` and `mechanical`.
+  `explore`, `docs-draft`, `mechanical` and `senior`.
   Nothing validates a config locally: the chat that writes the env file does.
 - **Monitors**: both print their `--help`.
 - shellcheck and yq are downloaded from their releases and checked against pinned SHA-256 sums; actions are pinned

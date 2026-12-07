@@ -1,8 +1,8 @@
 # Delivery model
 
 How work moves from a request to the main branch of each repository, who decides what, and who merges what. This is
-the template's **default** workflow; the `delivery:` and `conventions:` sections of `config/stack.yaml` adapt it
-([Configuring it](#configuring-it)). The roles and their rules are in [`agents/README.md`](../agents/README.md) and
+the template's **default** workflow; the `delivery:` and `conventions:` sections of the stack's config file adapt
+it ([Configuring it](#configuring-it)). The roles and their rules are in [`agents/README.md`](../agents/README.md) and
 the cards under [`agents/roles/`](../agents/roles/).
 
 ## One integration branch per feature
@@ -88,7 +88,7 @@ memory or merge command, so the team supplies those.
 
 ## Configuring it
 
-Two sections of `config/stack.yaml` adapt the workflow; the commented example is
+Two sections of the stack's config file adapt the workflow; the commented example is
 [`config/stack.example.yaml`](../config/stack.example.yaml).
 
 ```yaml

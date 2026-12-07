@@ -138,6 +138,7 @@ Everything stack-specific lives in the stack's config file, whose absolute path 
 | `memory` | The Engram project key every chat uses, and the topic prefix |
 | `language` | The language of the conversation with the product owner, of artifacts, and of app copy, plus free-form app-copy rules |
 | `models` | Model and effort for Ideas, the Tech-lead and each worker seniority |
+| `providers` | Workers on other Orca agents, and the task kinds each one takes ([providers](./docs/providers.md)) |
 | `orca` | The three Orca settings the setup expects |
 | `monitors` | Poll intervals, the PR author filter and the merged-PR window |
 

@@ -97,7 +97,8 @@ models:
 
 # Optional workers on other Orca agents (docs/providers.md). Absent or [] means Claude only: every worker is
 # Claude, with models.<seniority> above. Each entry needs all three keys.
-#   agent: the Orca agent id passed to worker-start --agent; [a-z0-9-]+, not claude; no two entries share one
+#   agent: the Orca agent id passed to worker-start --agent; [a-z0-9-]+, not claude. Several entries may share an
+#          agent when their model differs; no two entries share both agent and model
 #   model: the model id passed to worker-start --model; "" when Orca cannot pass one to that agent (opencode2),
 #          and the model then comes from the agent's own config
 #   takes: the task kinds this provider may take, a non-empty list of:
@@ -105,13 +106,20 @@ models:
 #            docs-draft  draft documentation the Tech-lead or a Claude writer finalizes
 #            mechanical  a small, pattern-following code change: rename, lint or format fix, a test that copies
 #                        an existing pattern
-# Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item never
-# goes to a non-Claude worker; Claude reviews every non-Claude worker's output; a provider is used only after its
+#            senior      a unit the seniority table gives to models.senior, when it has no high-risk item; it gets
+#                        the full brief of a Claude senior worker and the verification of a Claude senior unit
+# Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item goes
+# to Claude, unless conventions: let a senior provider take it, and that unit then gets an independent reviewer;
+# Claude reviews the output of every explore, docs-draft and mechanical unit; a provider is used only after its
 # smoke test passes. The two entries below are an illustrative default; replace them, or write providers: [].
 providers:
   - agent: antigravity
     model: gemini-3.8-flash-medium
     takes: [explore, docs-draft]
+  # A second entry of the same agent, on another model, for senior units:
+  # - agent: antigravity
+  #   model: gemini-4-neon-high
+  #   takes: [senior]
   - agent: opencode2
     model: ""
     takes: [mechanical]

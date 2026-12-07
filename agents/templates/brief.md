@@ -88,9 +88,10 @@ limit: docs/gotchas.md, "Orca passes its default args to every worker". -->
 ## For a non-Claude worker
 
 <!--
-Only for a unit routed to a provider of the stack's providers: list (agents/roles/tech-lead/SKILL.md, "Providers");
-delete this section for a Claude worker. Fill every line with exact paths and exact commands, never a pattern such
-as "any file in src/". The agent and its gotchas: docs/providers.md.
+Only for an explore, docs-draft or mechanical unit routed to a provider of the stack's providers: list
+(agents/roles/tech-lead/SKILL.md, "Providers"); delete this section for a Claude worker and for a senior unit,
+which gets the full brief a Claude senior worker gets. Fill every line with exact paths and exact commands, never
+a pattern such as "any file in src/". The agent and its gotchas: docs/providers.md.
 -->
 
 This section lists everything you may do. Anything it does not list is forbidden, including reading other files

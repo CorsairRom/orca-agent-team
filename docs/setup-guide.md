@@ -340,8 +340,9 @@ Every worker is Claude unless the config's optional `providers:` section lists a
 or OpenCode v2, for some task kinds. Each one needs its own setup, HUMAN steps included, and a passed smoke test
 before its first unit: [providers](./providers.md). Skip this step for a Claude-only team.
 
-The example config lists two providers as an illustration. Keep an entry only after that provider's setup and
-smoke test; otherwise write `providers: []`.
+The example config lists two providers as an illustration, and a commented third: a second Antigravity entry, on
+another model, that takes `senior` units. Keep an entry only after that provider's setup and smoke test; otherwise
+write `providers: []`.
 
 ### The monitors
 

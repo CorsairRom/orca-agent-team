@@ -14,32 +14,38 @@ The gotchas behind each step are in [gotchas](./gotchas.md#other-providers).
 
 ## When the team uses them
 
-The stack lists its other providers in the optional `providers:` section of `config/stack.yaml`, documented in
-[`config/stack.example.yaml`](../config/stack.example.yaml). The chat that writes the env file turns it into the
-`PROVIDER_*` keys ([Writing the env file](../tools/README.md#writing-the-env-file)). With no `providers:` section,
-or an empty one, every worker is Claude, with the model of its seniority.
+The stack lists its other providers in the optional `providers:` section of the stack's config file
+(`STACK_CONFIG_FILE` in the env file), documented in [`config/stack.example.yaml`](../config/stack.example.yaml).
+The chat that writes the env file turns it into the `PROVIDER_*` keys
+([Writing the env file](../tools/README.md#writing-the-env-file)). With no `providers:` section, or an empty one,
+every worker is Claude, with the model of its seniority.
 
 Each entry names the Orca agent id, the model id passed at launch (empty when Orca cannot pass one) and the task
-kinds it takes:
+kinds it takes. Several entries may name the same agent when their models differ, such as two Antigravity models;
+no two entries name both the same agent and the same model.
 
 | Task kind | What it is |
 | --- | --- |
 | `explore` | Read-only exploration and mapping |
 | `docs-draft` | A documentation draft that the Tech-lead or a Claude writer finalizes |
 | `mechanical` | A small change that follows a pattern: a rename, a lint or format fix, a test that copies an existing one |
+| `senior` | A unit the [seniority table](../agents/README.md#seniority) gives to `models.senior`, if not high risk |
 
 The example in `config/stack.example.yaml` is an illustration: Antigravity for `explore` and `docs-draft`,
-OpenCode for `mechanical`, Claude for everything else. Each stack sets its own. These rules are fixed, whatever
-the config says:
+OpenCode for `mechanical`, Claude for everything else, and a commented second Antigravity entry, on another model,
+for `senior`. Each stack sets its own. These rules are fixed, whatever `providers:` says:
 
 - Claude takes every kind, and every unit no provider lists.
-- A unit with a high-risk item never goes to a non-Claude worker.
-- Claude reviews every non-Claude worker's output before it counts.
+- A unit with a high-risk item goes to Claude, unless the stack's `conventions:` let a `senior` provider take it;
+  that unit then gets an independent reviewer ([review and QA](../agents/README.md#review-and-qa)).
+- Claude reviews the output of every `explore`, `docs-draft` and `mechanical` unit before it counts. The output of
+  a `senior` unit gets the verification a Claude senior unit gets, not that blanket review.
 - A provider is used only after [its smoke test](#accepting-a-new-provider-the-smoke-test) passes.
 
-A brief for a non-Claude worker lists the exact files and commands it may use, forbids everything else, and says
-whether it may commit ([brief template](../agents/templates/brief.md)). The routing is the Tech-lead's
-([Tech-lead card](../agents/roles/tech-lead/SKILL.md)).
+A brief for an `explore`, `docs-draft` or `mechanical` unit lists the exact files and commands it may use, forbids
+everything else, and says whether it may commit ([brief template](../agents/templates/brief.md)). A `senior` unit
+gets the full brief a Claude senior worker gets, with no exact-files list beyond the project's rules. The routing
+is the Tech-lead's ([Tech-lead card](../agents/roles/tech-lead/SKILL.md)).
 
 ## Antigravity
 
@@ -75,6 +81,9 @@ orca orchestration worker-start \
   --task-title "<title>" --worktree new-child --name <worktree name> --repo path:<repo path> --base-branch <ref> \
   --agent antigravity --model gemini-3.8-flash-medium --json
 ```
+
+With two `antigravity` entries, pass the model of the entry the unit goes to, such as `gemini-4-neon-high` for a
+`senior` unit ([Tech-lead, Providers](../agents/roles/tech-lead/SKILL.md#providers)).
 
 ### Antigravity limits
 

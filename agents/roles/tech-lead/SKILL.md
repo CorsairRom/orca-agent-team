@@ -101,28 +101,35 @@ back to Ideas.
 
 The config's optional `providers:` list names the other Orca agents the stack may use as workers, and the task
 kinds each one takes. Read it from the env file: `PROVIDER_COUNT`, and per provider `PROVIDER_<i>_AGENT`,
-`PROVIDER_<i>_MODEL` and `PROVIDER_<i>_TAKES`. With `PROVIDER_COUNT` `0`, every worker is Claude. How each agent
-runs under Orca, and its gotchas: [`docs/providers.md`](../../../docs/providers.md).
+`PROVIDER_<i>_MODEL` and `PROVIDER_<i>_TAKES`. With `PROVIDER_COUNT` `0`, every worker is Claude. Several entries
+may name the same agent with different models; each entry is its own provider. How each agent runs under Orca, and
+its gotchas: [`docs/providers.md`](../../../docs/providers.md).
 
 - **Task kinds:** `explore` (read-only exploration and mapping), `docs-draft` (draft documentation you or a
   Claude writer finalize), `mechanical` (a small, pattern-following code change: rename, lint or format fix, a test
-  that copies an existing pattern).
+  that copies an existing pattern), `senior` (a unit the [seniority](../../README.md#seniority) table gives to
+  `MODEL_SENIOR`, when it has no high-risk item).
 - **Routing:** a unit may go to a provider only when its kind is in that provider's `PROVIDER_<i>_TAKES`. Claude
   takes every kind, and every unit that fits no kind. Record the route and the kind of each unit in the Run.
-- **Never a high-risk item:** a unit with a high-risk item ([review and QA](../../README.md#review-and-qa)) always
-  goes to Claude, whatever its kind.
-- **Claude reviews every non-Claude worker's output**, you or a Claude reviewer worker, before it is merged or
-  used.
+- **A high-risk item goes to Claude:** a unit with a high-risk item ([review and QA](../../README.md#review-and-qa))
+  goes to Claude, whatever its kind, unless the stack's `conventions:` let a `senior` provider take it. That unit
+  then gets an independent reviewer, as every high-risk unit does.
+- **Claude reviews the output of every `explore`, `docs-draft` and `mechanical` unit**, you or a Claude reviewer
+  worker, before it is merged or used. A `senior` unit's output gets the verification a Claude senior unit gets
+  ([review and QA](../../README.md#review-and-qa)), not that blanket review.
 - **Smoke test first:** a provider takes no unit until its smoke test passes
   ([accepting a new provider](../../../docs/providers.md#accepting-a-new-provider-the-smoke-test)). After it
   passes, the product owner adds the provider to `providers:` and the env file is written again, per the
   [config changes](#config-changes) procedure.
-- **Brief:** fill the "For a non-Claude worker" section of the [brief](../../templates/brief.md): the exact files
-  and commands allowed, and whether staging, committing and pushing are allowed.
+- **Brief:** for an `explore`, `docs-draft` or `mechanical` unit, fill the "For a non-Claude worker" section of the
+  [brief](../../templates/brief.md): the exact files and commands allowed, and whether staging, committing and
+  pushing are allowed. A `senior` unit gets the full brief a Claude senior worker gets, with no exact-files list
+  beyond the project's rules, and that section deleted.
 
 Dispatch an agent that takes `--model`, such as `antigravity`, like a Claude worker, with the provider's agent
-and model (`<agent>` and `<model>` are the values of `PROVIDER_<i>_AGENT` and `PROVIDER_<i>_MODEL`) and no `--effort` (an Antigravity model id carries the effort as a suffix, such as
-`gemini-3.8-flash-medium`):
+and model (`<agent>` and `<model>` are the values of `PROVIDER_<i>_AGENT` and `PROVIDER_<i>_MODEL` of the entry `<i>`
+the unit goes to, so two entries of the same agent each start on their own model) and no `--effort` (an Antigravity
+model id carries the effort as a suffix, such as `gemini-3.8-flash-medium`):
 
 ```bash
 orca orchestration worker-start \
@@ -207,8 +214,9 @@ on the same `--worktree path:<absolute worktree path>`.
 - **Inventory:** your Run, every worktree, subagent worktree, worker terminal, tmux session, container, database
   and test-data path you open, with where it lives, why, and when it is removed. Update it on every open and every
   removal. By default it is the Engram topic `<inventory topic>` (project `<engram project>`).
-- **Review and QA** ([review and QA](../../README.md#review-and-qa)): Claude reviews every non-Claude worker's
-  output ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
+- **Review and QA** ([review and QA](../../README.md#review-and-qa)): Claude reviews the output of every
+  non-Claude `explore`, `docs-draft` and `mechanical` unit, and a `senior` provider's unit is verified like a Claude
+  unit ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
   rounds of the [template defaults](../../README.md#template-defaults) and a recheck
   limited to those blockers; when no unit was high risk, one reviewer on the integrated result. QA when the feature
   is complete or a screen changed.

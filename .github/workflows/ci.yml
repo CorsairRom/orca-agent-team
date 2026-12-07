@@ -58,8 +58,8 @@ jobs:
           done
           yq -e '(.providers | tag) == "!!seq" and (.providers | all_c(.agent != null and .model != null and (.takes | tag) == "!!seq" and (.takes | length) > 0))' "$f" >/dev/null \
             || { echo "providers: each entry needs agent, model and a non-empty takes list"; exit 1; }
-          yq -e '[.providers[].takes[]] | all_c(. == "explore" or . == "docs-draft" or . == "mechanical")' "$f" >/dev/null \
-            || { echo "providers[].takes: each value is one of explore, docs-draft, mechanical"; exit 1; }
+          yq -e '[.providers[].takes[]] | all_c(. == "explore" or . == "docs-draft" or . == "mechanical" or . == "senior")' "$f" >/dev/null \
+            || { echo "providers[].takes: each value is one of explore, docs-draft, mechanical, senior"; exit 1; }
       - name: Monitors print their help
         run: |
           tools/pr-monitor.sh --help
