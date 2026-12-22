@@ -352,7 +352,9 @@ Every tick it lists the Run's workers (`orca orchestration worker-list --run <ru
 `dispatchStatus`, and the watch would then see no worker and report nothing. For each live worker it reads the
 newest two pages with `orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Between ticks it
 keeps the cursor of the last page it read, because the cursor after the newest page is refused as invalid
-`(unverified)`.
+`(unverified)`. Before it matches, it drops the header lines `worker-read` prints above the rows: `Source:`,
+`Worker:`, `Archived:`, `Terminal liveness:`, `Agent liveness:`, `Continuation cursor (...):` and `Warning:`
+(observed on Orca 1.4.316), so a header line never counts as a usage limit.
 
 - Usage limit: it looks for a line matching a default or a `WATCH_LIMIT_PATTERNS` pattern. It notifies once per
   worker and line with `[worker watch] <dispatch-id> stopped on a usage limit: <the matched line, 200 characters at

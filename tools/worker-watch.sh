@@ -91,7 +91,8 @@ read_new() {
       return 1
     fi
     got=1
-    printf '%s\n%s\n' "$prev" "$out" | grep -v -E '^(Source|Worker|Archived|Terminal liveness|Continuation cursor|Warning): ' >"$tf"
+    printf '%s\n%s\n' "$prev" "$out" \
+      | grep -v -E '^(Source|Worker|Archived|Terminal liveness|Agent liveness|Continuation cursor( \([^)]*\))?|Warning): ' >"$tf"
     prev="$out"; [ -n "$c" ] && printf '%s\n' "$c" >"$cf"
     nc="$(printf '%s\n' "$out" | sed -n 's/^Continuation cursor (opaque; pass unchanged to --cursor): //p')"
     { [ -z "$nc" ] || [ "$nc" = "$c" ]; } && break
