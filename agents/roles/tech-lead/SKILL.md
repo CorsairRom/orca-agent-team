@@ -238,14 +238,27 @@ preference, above).
 - A worker that asks because its base is behind the main line: fetch, bring `<target branch>` up to date (or, when
   it is the main branch, start the unit again from the fresh one), and answer. Workers never rebase it themselves.
 - A failed task is a decision for you, not a stop for the others.
-- One worktree per work unit, kept while the feature is open. Corrections go in that unit's existing worktree, on
-  the same branch: as a follow-up `send --to dispatch:<dispatch-id>` to the worker that did the unit, or, when
-  `send` is refused or the correction needs another agent or model, through a new dispatch with
+- One worktree per work unit, kept while the unit is open. Corrections to an open unit go in its existing
+  worktree, on the same branch: as a follow-up `send --to dispatch:<dispatch-id>` to the worker that did the unit,
+  or, when `send` is refused or the correction needs another agent or model, through a new dispatch with
   `--worktree path:<absolute path>` ([corrections](../../README.md#running-a-feature-in-orca)). Never create a new
-  worktree to correct a unit.
+  worktree to correct an open unit.
+- **Close a unit as soon as it is done:** when its PR merges, or, for a review or QA worker, when its report
+  arrives; not when the feature closes.
+  1. Release the worker with `orca orchestration worker-release --dispatch <dispatch-id>`, or stop one still
+     running with `orca orchestration worker-stop --dispatch <dispatch-id>`. Neither deletes the worktree.
+  2. Check that its worktree is clean (`git status --porcelain` empty, nothing unpushed) and remove it with
+     `orca worktree rm --worktree path:<absolute worktree path> --delete-branch`, which deletes a merged local
+     branch. Remote branches stay. Report a worktree that is not clean; do not remove it.
+  3. Record the removal in the inventory.
+
+  A worker started on another unit's worktree (`--worktree path:`) leaves that worktree to its unit. Once a
+  worktree is removed, send no follow-up to its worker: a correction after the close is a new unit on a fresh
+  worktree from `<target branch>`, the feature's integration branch by default, and a recheck is a new review
+  worker.
 - **PR monitor.** Running before the first PR of a feature, on every open PR you own or hand to the product owner,
   integration and hub PRs included ([`tools/README.md`](../../../tools/README.md)). Act on each note on your own
-  (remove merged worktrees, fix and answer review comments, release terminals), then report to Ideas.
+  (close a merged unit as above, fix and answer review comments, release terminals), then report to Ideas.
 - **Worker watch.** It reports the Run's live workers stopped on a usage-limit error, and those it cannot read.
   It stays for the `opencode2` terminal worker: Orca escalates a chat worker's or a terminal Claude worker's usage
   limit itself (above), but nothing escalates the OpenCode Go plan's `usage limit reached`. Permission prompts,
@@ -295,11 +308,9 @@ it, never write it.
 - Write the [test plan](../../templates/test-plan.md) from every reported assumption and anything the reviewer or QA
   could not verify, and send it to Ideas for the product owner.
 - Update the hub's backlog ([project documentation](#project-documentation)); you are its only writer.
-- When the feature is merged into the main line, check that every worktree of the feature is clean
-  (`git status --porcelain` empty, nothing unpushed) and remove them with
-  `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch. Remote branches
-  stay. Report a worktree that is not clean; do not remove it. Release the feature's worker
-  terminals.
+- When the feature is merged into the main line, close whatever of it is still open, workers, worker terminals
+  and worktrees, by the steps of [closing a unit](#run). Each unit was closed when it was done, so this is usually
+  nothing.
 
 ## Memory you curate
 

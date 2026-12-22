@@ -143,11 +143,13 @@ id>"), and nothing is sent (PR #49221). Orca also reopens a finished chat worker
 A follow-up dispatch stores no start options: `worker-start --retry-of <follow-up dispatch id>` without `--agent`
 is refused with `agent_unconfigured`.
 
-**What to do:** send a follow-up to the worker that did the unit, and from then on use the new `dispatchId` of the
-receipt for it; to retry a follow-up dispatch, pass `--agent` (and `--model`, `--effort`). When `send` is refused,
-or the follow-up needs another agent or model, start a new
+**What to do:** while the unit is open, send a follow-up to the worker that did the unit, and from then on use the
+new `dispatchId` of the receipt for it; to retry a follow-up dispatch, pass `--agent` (and `--model`, `--effort`).
+When `send` is refused, or the follow-up needs another agent or model, start a new
 `orca orchestration worker-start --worktree path:<absolute path> ...` on the same worktree, without `--name`,
 `--repo` or `--base-branch`, which Orca refuses for an existing worktree (`orca orchestration worker-start --help`).
+Once the unit is closed and its worktree removed, a correction is a new unit on a fresh worktree
+([Tech-lead, Run](../agents/roles/tech-lead/SKILL.md#run)).
 
 ## Chats and their settings
 

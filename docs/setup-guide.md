@@ -386,8 +386,9 @@ orca orchestration worker-start \
   feature's integration branch.
 - Expected: JSON with the task and dispatch ids. The workers' mail arrives in the Tech-lead's Run mailbox, the same
   one Ideas writes to.
-- To reuse a worktree for a correction or a follow-up after `worker_done`: `--worktree path:<absolute path>` with no
-  `--name`, `--repo` or `--base-branch`.
+- To reuse a worktree for a correction or a follow-up after `worker_done`, while the unit's PR is open:
+  `--worktree path:<absolute path>` with no `--name`, `--repo` or `--base-branch`. Once the PR merges, the
+  Tech-lead closes the worker and removes the worktree; a later correction is a new unit on a fresh worktree.
 - A worker keeps its scratch files outside every repository, and deletes them after use.
 
 ### Other providers (optional)
@@ -518,7 +519,8 @@ The rules are in the [Tech-lead card](../agents/roles/tech-lead/SKILL.md) and
   reported to Ideas at once, with the exact command and its read on whether it is safe.
 - **Inventory** in Engram (by default the topic `<inventory topic>`): its standing Run (id and
   objective), and every worktree, worker, tmux session and path it opens, with where it lives, why, and when it is
-  removed. Each worktree is removed when its PR merges.
+  removed. Each worker and its worktree are closed when the unit's PR merges, or, for a review or QA worker, when
+  its report arrives.
 - **Conventions.** Every brief carries the config's `conventions:` list; a new project starts with none.
 - **Project documentation.** The backlog, one ADR entry per architecture decision, and the design of a feature with
   a data model or an architecture design, where the `hub` keys say
@@ -546,8 +548,8 @@ The default workflow; the [delivery model](./delivery-model.md) explains it and 
 6. **Close.** The test plan for the product owner from
    [`agents/templates/test-plan.md`](../agents/templates/test-plan.md), and the backlog (`hub.backlog_file`)
    updated in the hub.
-7. **Integration PRs**, one per repository. The product owner tests and merges; the Tech-lead then removes the
-   feature's worktrees.
+7. **Integration PRs**, one per repository. The product owner tests and merges. Each unit's worker and worktree
+   were closed when the unit was done; the Tech-lead then closes whatever of the feature is still open.
 
 ## After a reboot
 

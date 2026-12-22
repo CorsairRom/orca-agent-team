@@ -298,16 +298,22 @@ orca orchestration worker-start \
   nests under the tech lead's worktree. `<repo path>` is the repository's local clone (`REPO_<i>_PATH`); Orca
   selects a repository by path, so its display name never matters. A worker started
   with `--worktree current` would share the tech lead's worktree.
-- **Corrections** to a unit (review fixes, contract amendments, PRD changes) go in that unit's existing worktree, on
-  the same branch. Send them to the worker that did the unit, even after its `worker_done`:
+- **Corrections** to an open unit (review fixes, contract amendments, PRD changes) go in that unit's existing
+  worktree, on the same branch. Send them to the worker that did the unit, even after its `worker_done`:
   `orca orchestration send --to dispatch:<dispatch-id> --subject "..." --body "$(cat <file>)"` reopens it as a
   follow-up Task with its saved conversation, under a new dispatch id that later mail goes to
   ([gotchas](../docs/gotchas.md#a-finished-worker-takes-a-follow-up-through-send)).
   When `send` is refused, or the correction needs another agent or model, use
   `worker-start --worktree path:<absolute path>` with no `--name`, `--repo` or `--base-branch`. Never create a new
-  worktree to correct a unit.
-- **After `worker_done`** the Task is settled. Release a settled worker's terminal with
-  `orca orchestration worker-release --dispatch <dispatch-id>` when the feature closes.
+  worktree to correct an open unit. Once the unit is closed (below), a correction is a new unit on a fresh worktree
+  from `<target branch>`.
+- **After `worker_done`** the Task is settled. The tech lead closes the unit as soon as its PR merges, or, for a
+  review or QA worker, as soon as its report arrives, not when the feature closes: it releases the worker with
+  `orca orchestration worker-release --dispatch <dispatch-id>`, or stops one still running with
+  `orca orchestration worker-stop --dispatch <dispatch-id>`, and removes its worktree
+  ([inventory and cleanup](#inventory-and-cleanup)). On Orca 1.4.316 an accepted `worker_done` already schedules
+  the release about two minutes later (`orca orchestration worker-release --help`); a repeated release reports
+  `already_released`.
 - **Answering workers.** A question: `orca orchestration reply --id <msg-id> --body "$(cat <file>)"`. A note to a
   live worker: `orca orchestration send --to dispatch:<dispatch-id> --subject "..." --body "$(cat <file>)"`.
 - **Progress notes.** A worker records progress that needs no answer with
@@ -360,10 +366,12 @@ orca orchestration worker-start \
   worker terminal, tmux session, container, database and test-data path, with where it lives, why, and when it is
   removed. It is updated on every open and every removal. By default it lives in Engram, topic
   `<inventory topic>` (project `<engram project>`); change it freely.
-- When a feature is merged into its main line, the tech lead checks that every worktree of the feature is clean
-  (`git status --porcelain` empty, nothing unpushed) and removes them with
-  `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch. Remote branches
-  stay. A worktree that is not clean is reported, not removed.
+- As soon as a unit is done, when its PR merges or, for a review or QA worker, when its report arrives, the tech
+  lead releases its worker, checks that its worktree is clean (`git status --porcelain` empty, nothing unpushed)
+  and removes it with `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch.
+  Remote branches stay. A worktree that is not clean is reported, not removed. Every removal goes in the inventory
+  ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
+- When a feature is merged into its main line, the tech lead closes whatever of it is still open the same way.
 - Scratch files live outside every repository and are deleted after use.
 
 ## Memory
