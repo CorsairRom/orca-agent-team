@@ -80,8 +80,9 @@ setup ([providers](./docs/providers.md)).
 ## Install
 
 1. **HUMAN:** in the Orca app's settings, set "Stop idle agents after" to **Never**, "Put idle agents to sleep"
-   **off**, "Agent Dashboard" **on**, "Resume running chats on restart" **on**, and "Update behavior" to **Off** or
-   **Check** ([Orca settings](./docs/setup-guide.md#orca-settings)).
+   **off**, "Agent Dashboard" **on**, "Resume running chats on restart" **on**, "Update behavior" to **Off** or
+   **Check**, and "Agent CLI updates" to **Off** or **Update reminder**
+   ([Orca settings](./docs/setup-guide.md#orca-settings)).
 2. Open a new Claude Code chat in any Orca workspace (a folder workspace works too) and paste this prompt, with
    `<owner>` set to the GitHub account you install from (this repository's owner, or your fork):
 
