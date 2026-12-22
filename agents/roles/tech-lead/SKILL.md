@@ -162,9 +162,10 @@ To set the OpenCode model at launch instead, start the worker on the same existi
 ([providers](../../../docs/providers.md#start-an-opencode-worker)); the `opencode2` line above stays the team's
 default.
 
-**A usage limit.** The team's OpenCode worker runs on the OpenCode Go plan (`opencode-go/deepseek-v4.1-flash`), never
-on a free model. When a plan's limit stops a worker, the worker watch sends
-`[Worker watch] <dispatch-id> stopped on a usage limit: ...`; read a silent worker with
+**A usage limit.** Orca reports a chat worker's and a terminal Claude worker's usage limit itself, as an
+`escalation` ([Run](#run)). Nothing reports the team's OpenCode worker: it runs in a terminal on the OpenCode Go plan
+(`opencode-go/deepseek-v4.1-flash`), never on a free model, and when the plan's limit stops it, only the worker watch
+sends `[Worker watch] <dispatch-id> stopped on a usage limit: ...`. Read a silent worker with
 `orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on another provider,
 on the same `--worktree path:<absolute worktree path>`.
 
@@ -186,8 +187,24 @@ on the same `--worktree path:<absolute worktree path>`.
   - "Worker stopped on an error without reporting" (1.4.268): a chat worker's request failed; the body has the
     error. A usage-limit or quota error is handled as in [providers](#providers).
   - "Worker hit its usage limit" (1.4.271, terminal Claude workers): handle it as in [providers](#providers).
+  - A chat worker's usage limit (1.4.282, stablyai/orca PR #51228): Orca reports it once, and names in the body and
+    the payload `orcaContinues`, with `continuesAt` when Orca continues the worker by itself once the limit resets,
+    or `resetsAt` when the limit resets and Orca does not continue it (UTC). With `orcaContinues` true, wait for
+    `continuesAt`, or, when the unit cannot wait, stop the worker before you dispatch the unit again on another
+    provider, so it never runs twice. With it false, or when the worker is still stopped after that time, handle it
+    as in [providers](#providers).
+  - "Worker lost without reporting", with a body saying the worker "was closed in Orca" (1.4.282, PR #51537): a
+    person closed a running chat worker's tab; Orca failed its Dispatch. A person stopped that work, so do not
+    start it again on your own: report it to Ideas, and start the task again on the same worktree only when Ideas
+    asks.
   - "Worker is waiting on the model" (1.4.272): no reply after 10 minutes of model time; a `status` "Worker is
-    retrying the model API" may come first. Wait, or stop it and retry it on another model.
+    retrying the model API" may come first. Since 1.4.287 `worker-show` and `worker-list` show such a stalled worker
+    as `working, but no model output since <time>` until it moves again (PR #52731). Before you act, read
+    `orca orchestration worker-show --dispatch <dispatch-id> --json`: when the note is gone, the worker moved on and
+    needs nothing. Otherwise wait, or stop it and retry it on another model.
+  - One more follow-up for the same turn when a chat worker is still silent two hours after that notice (1.4.309,
+    PR #65117); Orca never wakes, steers or stops the worker itself. Do not wait longer: read it with `worker-read`,
+    then stop it and retry it on the same worktree, on another model, or report it to Ideas.
   - A worker's brief, or its "mailbox notice", "may not have been submitted" (1.4.269, 1.4.280): Orca could not
     confirm the agent got it. Read the worker with `worker-read` and send the message again.
   - A worker waiting on its own background task for 20 minutes (1.4.272): read it before you decide.
@@ -212,10 +229,12 @@ on the same `--worktree path:<absolute worktree path>`.
   integration and hub PRs included ([`tools/README.md`](../../../tools/README.md)). Act on each note on your own
   (remove merged worktrees, fix and answer review comments, release terminals), then report to Ideas.
 - **Worker watch.** It reports the Run's live workers stopped on a usage-limit error, and those it cannot read.
-  Permission prompts, stops and exits without `worker_done`, and request errors are not its job: they come as
-  Orca's `escalation` messages (above). A watch notice and an Orca escalation for the same dispatch are one
-  event. Handle a usage limit as in [providers](#providers); read an unobservable worker by hand with the
-  `worker-read` line it sends.
+  It stays for the `opencode2` terminal worker: Orca escalates a chat worker's or a terminal Claude worker's usage
+  limit itself (above), but nothing escalates the OpenCode Go plan's `usage limit reached`. Permission prompts,
+  stops and exits without `worker_done`, and request errors are not its job either: they come as Orca's
+  `escalation` messages (above). A watch notice and an Orca escalation for the same dispatch are one event. Handle a
+  usage limit as in [providers](#providers); read an unobservable worker by hand with the `worker-read` line it
+  sends.
 - **Inventory:** your Run, every worktree, subagent worktree, worker terminal, tmux session, container, database
   and test-data path you open, with where it lives, why, and when it is removed. Update it on every open and every
   removal. By default it is the Engram topic `<inventory topic>` (project `<engram project>`).

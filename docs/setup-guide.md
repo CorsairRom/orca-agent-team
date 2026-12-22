@@ -71,31 +71,45 @@ more than a package manager:
 ### Orca settings
 
 The settings the human sets in the Orca app; nothing sets them for you. The config records three of them as
-`orca.chat_ui`, `orca.agent_sleep` and `orca.agent_dashboard`.
+`orca.chat_ui`, `orca.agent_sleep` and `orca.agent_dashboard`. Since Orca 1.4.313 Settings groups its pages under
+Agents, Connections, Workspace and App. The labels and places below are the English strings of the Orca 1.4.316
+app, read from its bundle and not checked on screen; a place marked `(unverified)` was not found there.
 
 - **Chat UI.** Ideas and the Tech-lead run as chats. Since Orca 1.4.246 the Chat UI is out of Experimental and has
-  no switch to turn on: a Chat or CLI choice per agent in the settings picks which surface each agent opens
-  (Settings → Agents; the 1.4.247 notes also name Settings → Chat UI), and
-  `orca agent launch --surface chat` opens a chat for that launch whatever it says (`orca agent launch --help`).
-- **Idle chat agents stop: "Never".** Ideas and the Tech-lead wait idle for mail, so Orca must not stop their
-  process ([gotchas](./gotchas.md#the-chat-ui-stops-an-idle-chat)). The setting exists since Orca 1.4.249; its exact
-  label and place are `(unverified)`.
-- **"Agent sleep" off.** Ideas and the Tech-lead wait idle for mail; whether mail wakes a slept agent is
-  `(unverified)` here ([gotchas](./gotchas.md#agent-sleep-must-stay-off)).
-- **"Agent Dashboard" on**, for the human: it shows the agents that need input, such as pending permission prompts.
-- **"Resume work on restart" on.** After a crash, a restart or a reboot, Orca resumes the supervised workers it cut
-  (Orca 1.4.268 and later), and the tech lead relaunches only the ones it did not resume
+  no switch to turn on: a Chat or CLI choice per agent in Settings → Agents picks which surface each agent opens
+  `(unverified)`, and `orca agent launch --surface chat` opens a chat for that launch whatever it says
+  (`orca agent launch --help`). The chat settings below are in Settings → Agents → Chat & voice, section "Chat UI".
+- **"Stop idle agents after": Never.** Ideas and the Tech-lead wait idle for mail, so Orca must not stop their
+  process ([gotchas](./gotchas.md#the-chat-ui-stops-an-idle-chat)). The setting exists since Orca 1.4.249.
+- **"Put idle agents to sleep" off** (Settings → App → Experimental; Orca calls it agent sleep, and it is still
+  there in 1.4.316). Ideas and the Tech-lead wait idle for mail; whether mail wakes a slept agent is `(unverified)`
+  here ([gotchas](./gotchas.md#agent-sleep-must-stay-off)).
+- **"Agent Dashboard" on** (Settings → App → Experimental), for the human: it shows the agents that need input, such
+  as pending permission prompts.
+- **"Resume running chats on restart" on.** After a crash, a restart or a reboot, Orca resumes the supervised
+  workers it cut (Orca 1.4.268 and later), and the tech lead relaunches only the ones it did not resume
   ([reboot](./reboot.md#reconcile-what-is-alive)). With it off, every worker cut by a crash or a reboot needs a
   manual relaunch.
-- **"Automatic updates" off** (Orca 1.4.265 and later, off by default). The team is validated on one Orca version
-  ([README](../README.md#prerequisites)); update Orca on purpose, then check the docs against the new release.
-- **The agent default args are known.** Orca passes them to every worker; when Claude's hold
-  `--dangerously-skip-permissions`, Claude workers never prompt and the brief is the only limit
-  ([gotchas](./gotchas.md#orca-passes-its-default-args-to-every-worker)).
-- **On Orca 1.4.259 or later, two opt-ins stay off.** "Let coordinators approve worker permission prompts": here
-  only a person allows a worker's permission prompt. Workspace Cleanup rules for the team's repositories: they
-  remove released worker workspaces, while the tech lead removes a feature's worktrees only after checking they are
-  clean.
+- **"Update behavior": Off or Check, never Install** (Settings → General). Since Orca 1.4.287 it has three modes:
+  Off makes no background check, Check tells you when an update is ready, and Install downloads eligible updates
+  and restarts Orca to install them. An existing install starts on Check (stablyai/orca PR #53707). The team is
+  validated on one Orca version ([README](../README.md#prerequisites)); update Orca on purpose, then check the
+  docs against the new release.
+- **"Agent CLI updates": Off or "Update reminder", not "Auto-update"** (Settings → Agents; since Orca 1.4.287, and
+  since 1.4.309 Orca checks for CLI updates on its own). "Auto-update" updates supported agent CLIs between
+  sessions, which can move `agy` or OpenCode off the versions [providers](./providers.md) was checked on. Update an
+  agent CLI on purpose, then re-check its provider entries.
+- **The agents' permissions are known.** Settings → Agents → Permissions sets what agents may do without asking:
+  "Approve for me", "Full access", or each agent's own settings. Orca also passes an agent's default args to every
+  worker of it; when Claude's hold `--dangerously-skip-permissions`, Claude workers never prompt and the brief is the
+  only limit ([gotchas](./gotchas.md#orca-passes-its-default-args-to-every-worker)). A chat worker starts with the
+  permission of the coordinator chat that started it, capped by its own agent's Permissions row: a Tech-lead chat
+  in Full access gives its Claude chat workers Full access
+  ([gotchas](./gotchas.md#a-chat-worker-starts-with-its-coordinator-chats-permission)).
+- **On Orca 1.4.259 or later, two opt-ins stay off.** "Let coordinators approve worker permissions" (Settings →
+  Agents → Orchestration): here only a person allows a worker's permission prompt. Workspace Cleanup rules for the
+  team's repositories (Settings → Workspace → Workspaces & input): they remove released worker workspaces, while
+  the tech lead removes a feature's worktrees only after checking they are clean.
 
 ### Claude Code settings
 

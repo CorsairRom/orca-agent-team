@@ -315,9 +315,10 @@ orca orchestration worker-start \
   `<tmux prefix>-pr-monitor` and `<tmux prefix>-worker-watch` and post to the tech lead's Run mailbox, as
   [`tools/README.md`](../tools/README.md) describes. The PR monitor covers every open PR the tech lead owns or hands
   to the product owner. The worker watch reports, once each, a worker stopped on a usage-limit error and a worker it
-  cannot read. Permission prompts and stops without `worker_done` arrive as Orca's own `escalation` messages; the
-  tech lead reports each permission prompt to Ideas at once, with the exact prompt and its read on whether it is
-  safe, instead of waiting silently ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
+  cannot read; Orca escalates a chat worker's usage limit itself since 1.4.282, so the watch is the only notice for
+  the `opencode2` terminal worker's. Permission prompts and stops without `worker_done` arrive as Orca's own
+  `escalation` messages; the tech lead reports each permission prompt to Ideas at once, with the exact prompt and its
+  read on whether it is safe, instead of waiting silently ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
 
 ## Rules that keep the work moving
 

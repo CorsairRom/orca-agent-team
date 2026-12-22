@@ -292,11 +292,14 @@ orca orchestration inbox --limit 100 --json | jq -c --arg tl "run:$(cat "$TECH_L
 
 Since Orca 1.4.246 `inbox` lists the messages under `.result.messages`, newest first, and, without `--terminal` or
 `--run`, holds the mail of every Run on the Orca. Each message carries `id`, `type`, `from`, `to` (`run:<run id>`),
-`subject`, `handled`, `body` and `payload` (observed on 1.4.280). The query takes the newest alive check sent to
-the Tech-lead's Run and the newest `[Tech-lead] ready` sent to Ideas' Run, so another team's mail does not show.
-With `--full` each row is Orca's stored record instead (observed on 1.4.258 and 1.4.280): `from_handle` and
-`to_handle` in place of `from` and `to`, `read` in place of `handled`, and `payload` as a JSON string, among other
-fields.
+`subject`, `handled` and `body`. On Orca 1.4.316 the concise row has no whole `payload`: "Rows preview each body in
+200 characters and keep only payload ids; --full prints them whole" (`orca orchestration inbox --help`). Observed on
+1.4.316: a `worker_done` or `question` row carries a `payload` with only `taskId` and `dispatchId`, and a `status`
+or `handoff` row none. The query takes the newest alive check sent to the Tech-lead's Run and the newest
+`[Tech-lead] ready` sent to Ideas' Run, so another team's mail does not show; it reads no `payload`. With `--full`
+each row is Orca's stored record instead (observed on 1.4.258, 1.4.280 and 1.4.316): `from_handle` and `to_handle`
+in place of `from` and `to`, `read` in place of `handled`, the whole `body`, and the whole `payload`, such as an
+`outcome` or a `stopReason`, as a JSON string, among other fields.
 
 Expected: one line each, with the same `from`. For a chat it is `orca_session_id:<its ORCA_AGENT_SESSION_ID>`, which
 `echo "$ORCA_AGENT_SESSION_ID"` prints in the Tech-lead's chat (observed on Orca 1.4.258). Another sender means the
@@ -380,15 +383,22 @@ errors: Orca sends the coordinator its own `escalation` for each, with a `stopRe
 
 The release notes add, untested here: "Worker stopped on an error without reporting" for a chat worker's failed
 request (1.4.268), "Worker hit its usage limit" for a terminal Claude worker and "Worker exited without reporting"
-for a terminal agent that exits while its terminal stays open (1.4.271), and "Worker is waiting on the model" after
-10 minutes without a reply (1.4.272). The Tech-lead handles them all as its
+for a terminal agent that exits while its terminal stays open (1.4.271), "Worker is waiting on the model" after
+10 minutes without a reply (1.4.272), a chat worker's usage limit, once, with when to act (1.4.282), "Worker lost
+without reporting" when a person closes a running chat worker (1.4.282), and one more follow-up for a chat worker
+still silent after two hours (1.4.309). The Tech-lead handles them all as its
 [Run section](../agents/roles/tech-lead/SKILL.md#run) says.
 
-The watch stays for usage limits: it names the matched limit line, so the Tech-lead knows to dispatch again on
-another provider, and Orca's `finished` escalation shows only the start of the worker's last output (observed on
-1.4.280). The team's OpenCode worker runs on the OpenCode Go plan, not on a free model, so its limit is the plan's
-`usage limit reached`. When a watch notice and an Orca escalation arrive for the same dispatch, they are one event.
-The watch also reports a worker `worker-read` cannot read.
+Orca now reports most usage limits itself: a terminal Claude worker's since 1.4.271, and a chat worker's since
+1.4.282 (stablyai/orca PR #51228; for workers on a paired machine since 1.4.313), with when Orca continues the worker
+or when the limit resets. Since 1.4.291 it can also move an agent that runs out of usage to the next saved account,
+when the human turns on "Switch accounts automatically" (Settings → Agents → AI Provider Accounts). None of these
+covers the team's OpenCode worker: an `opencode2` worker runs in a terminal on the OpenCode Go plan, not on a free
+model, and nothing escalates the plan's `usage limit reached`. The watch stays for it, and keeps watching every live
+worker as before: it names the matched limit line, so the Tech-lead knows to dispatch again on another provider,
+and Orca's `finished` escalation shows only the start of the worker's last output (observed on 1.4.280). When a
+watch notice and an Orca escalation arrive for the same dispatch, they are one event. The watch also reports a
+worker `worker-read` cannot read.
 
 The watch only sees workers that are alive at a tick. A worker that starts and finishes between two ticks is never
 ticked, and needs no watch: its `worker_done` or Orca's escalation reaches the Tech-lead.

@@ -72,6 +72,12 @@ may use yourself.
    Expected: `agy mcp list` names `engram`. `agy mcp add` writes `~/.gemini/config/mcp_config.json`, the file an
    Antigravity worker reads on Orca 1.4.280. A running Antigravity session loads it only after a restart.
 
+   Alternative, not tried here: since Orca 1.4.288, when Engram is one of Orca's own MCP servers (Settings →
+   Agents → Skills & MCP → "MCP servers") and the human lets Orca edit Antigravity's MCP file, Orca keeps its
+   servers in that same file and leaves the other entries in place
+   ([gotchas](./gotchas.md#antigravity-reads-mcp-servers-from-agys-home)). The `agy mcp add` lines above are the
+   checked path; whether `agy mcp list` names the entries Orca writes is `(unverified)`.
+
 ### Start an Antigravity worker
 
 The model id carries the effort as a suffix: `gemini-3.8-flash-low`, `gemini-3.8-flash-medium` or
