@@ -23,7 +23,7 @@ The minimum versions are in the [README](../README.md#prerequisites).
 | `bash` | | all | `bash --version` |
 | `jq` | | all | `jq --version` |
 | `gh` | Logged in with read access to every repository of the stack | `pr-monitor.sh` | `gh auth status` |
-| Orca CLI | As `orca` (or `orca-ide`) | both monitors | `orca --version` |
+| Orca CLI | Orca's own CLI, which the monitors [find themselves](#how-the-monitors-find-the-orca-cli). Outside an Orca terminal on Linux it is `orca-ide`: `orca` there is the GNOME screen reader ([gotchas](../docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)) | both monitors | `orca --version` in an Orca terminal; `orca-ide --version` outside one on Linux |
 | `tmux` | Its `new-session` takes `-e` (`man tmux`) | starting the monitors | `tmux -V` |
 | `systemd-run` | A systemd user session (Linux). Without it, drop the `systemd-run ...` prefix of the start lines; the dedicated tmux socket still applies | starting the monitors | `systemctl --user is-system-running` |
 | `sha1sum` or `shasum` | Either one; Linux ships `sha1sum`, macOS ships `shasum` | `worker-watch.sh` | `command -v sha1sum shasum` |
@@ -77,7 +77,7 @@ the default team ([teams](#teams)).
 | `providers` | Optional; a list of mappings. Several entries may share an `agent` when their `model` differs; no two entries share both `agent` and `model`. Absent or `[]` means every worker is Claude |
 | `providers[i].agent` | Required; an Orca agent id matching `[a-z0-9-]+`, not `claude` |
 | `providers[i].model` | Required; a string, possibly empty (`""`) |
-| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical`, `senior` |
+| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical`, `ui-fix`, `senior` |
 | `orca.chat_ui`, `orca.agent_sleep`, `orca.agent_dashboard` | Optional booleans |
 | `monitors.pr_interval_seconds`, `monitors.watch_interval_seconds` | Optional integers, 1 or more |
 | `monitors.pr_author` | Optional; a non-empty string |
@@ -120,7 +120,7 @@ who fills it, is in the [placeholder table](../agents/README.md#placeholders).
 | `APP_COPY_RULES` | `language.app_copy_rules`, one rule per line inside the quotes; default empty |
 | `MODEL_<ROLE>`, `EFFORT_<ROLE>` | `models.<role>.model` and `.effort`, for `<ROLE>` `IDEAS`, `TECH_LEAD`, `SENIOR`, `MID`, `JUNIOR` (`models.ideas`, `models.tech_lead`, `models.senior`, `models.mid`, `models.junior`) |
 | `PROVIDER_COUNT` | The number of entries of `providers`; default `0` |
-| `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | `agent`, `model` and `takes` of `providers[<i>]`, for every `<i>` from `0` to `PROVIDER_COUNT - 1`; `takes` space-separated, in config order |
+| `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | `agent`, `model` and `takes` of `providers[<i>]`, for every `<i>` from `0` to `PROVIDER_COUNT - 1`; `takes` space-separated, in config order, each one of `explore`, `docs-draft`, `mechanical`, `ui-fix`, `senior`. `<i>` keeps the config's order, which is the preference order: the lowest `<i>` that takes a kind is its primary ([Tech-lead, Providers](../agents/roles/tech-lead/SKILL.md#providers)) |
 | `ORCA_CHAT_UI`, `ORCA_AGENT_SLEEP`, `ORCA_AGENT_DASHBOARD` | `orca.chat_ui`, `orca.agent_sleep`, `orca.agent_dashboard`; default `true`, `false`, `true` |
 | `IDEAS_DIR`, `TECH_LEAD_DIR` | `<TEAM_DIR>/ideas`, `<TEAM_DIR>/tech-lead`: the durable folders of Ideas and the Tech-lead |
 | `IDEAS_WORKTREE_NAME`, `TECH_LEAD_WORKTREE_NAME` | `Ideas` and `Tech-lead` for the default team; `Ideas-<team id>` and `Tech-lead-<team id>` for a named team: the names of the two hub worktrees |
@@ -185,6 +185,28 @@ the mailbox of the Run whose id is in `RUN_ID_FILE`, read again on every send. T
 `[PR monitor]` or `[Worker watch]`: the subject carries the source. The sender Orca records is the identity the
 tmux session was started with, the Tech-lead's ([Start](#start);
 [gotchas](../docs/gotchas.md#a-tmux-session-sends-under-the-identity-it-was-started-with)).
+
+The message wakes the idle Tech-lead chat: Orca gives it to the chat as its next prompt. Observed on Orca 1.4.316
+with a throwaway idle chat whose own `ORCA_*` variables sent `--type status` to its own Run, as the monitors do,
+both by hand and through `pr-monitor.sh --notify`. `orchestration send --help` says "Status never wakes"; its notes
+apply that to a worker's status to its own coordinator and to a bot's status to another bot, which Orca records
+instead of delivering. A chat's status to a Run, its own or a peer's, still wakes the Run's idle chat (observed on
+1.4.316).
+
+### How the monitors find the Orca CLI
+
+Each monitor takes the first of these, and never runs a candidate to tell:
+
+1. `ORCA_BIN`, when set;
+2. `ORCA_CLI_COMMAND`, which Orca sets in its chats and which the [start lines](#start) pass on with the other
+   `ORCA_*` variables;
+3. `orca-ide` on the `PATH`;
+4. `orca` on the `PATH`, unless it is the same file as `/usr/bin/orca` or `/bin/orca`, where Linux packages install
+   the GNOME Orca screen reader ([gotchas](../docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)). On
+   macOS Orca's CLI is `orca`, and this step finds it.
+
+When none is found, the monitors run `orca-ide`, which fails: the PR monitor logs `orca-ide: command not found` and
+keeps the line in `pending.txt`, and the worker watch lists no worker.
 
 ## Start
 
@@ -270,11 +292,14 @@ orca orchestration inbox --limit 100 --json | jq -c --arg tl "run:$(cat "$TECH_L
 
 Since Orca 1.4.246 `inbox` lists the messages under `.result.messages`, newest first, and, without `--terminal` or
 `--run`, holds the mail of every Run on the Orca. Each message carries `id`, `type`, `from`, `to` (`run:<run id>`),
-`subject`, `handled`, `body` and `payload` (observed on 1.4.280). The query takes the newest alive check sent to
-the Tech-lead's Run and the newest `[Tech-lead] ready` sent to Ideas' Run, so another team's mail does not show.
-With `--full` each row is Orca's stored record instead (observed on 1.4.258 and 1.4.280): `from_handle` and
-`to_handle` in place of `from` and `to`, `read` in place of `handled`, and `payload` as a JSON string, among other
-fields.
+`subject`, `handled` and `body`. On Orca 1.4.316 the concise row has no whole `payload`: "Rows preview each body in
+200 characters and keep only payload ids; --full prints them whole" (`orca orchestration inbox --help`). Observed on
+1.4.316: a `worker_done` or `question` row carries a `payload` with only `taskId` and `dispatchId`, and a `status`
+or `handoff` row none. The query takes the newest alive check sent to the Tech-lead's Run and the newest
+`[Tech-lead] ready` sent to Ideas' Run, so another team's mail does not show; it reads no `payload`. With `--full`
+each row is Orca's stored record instead (observed on 1.4.258, 1.4.280 and 1.4.316): `from_handle` and `to_handle`
+in place of `from` and `to`, `read` in place of `handled`, the whole `body`, and the whole `payload`, such as an
+`outcome` or a `stopReason`, as a JSON string, among other fields.
 
 Expected: one line each, with the same `from`. For a chat it is `orca_session_id:<its ORCA_AGENT_SESSION_ID>`, which
 `echo "$ORCA_AGENT_SESSION_ID"` prints in the Tech-lead's chat (observed on Orca 1.4.258). Another sender means the
@@ -298,7 +323,7 @@ all. Whether a Tech-lead identity still sends after the Chat UI's idle sweep has
 | `PR_MONITOR_BRANCHES_FILE` | none | When set and the file exists, only PRs whose base or head branch is a line of the file are kept |
 | `MONITOR_DIR` | required | Where `state.json`, `monitor.log` and `pending.txt` live |
 | `RUN_ID_FILE` | `TECH_LEAD_RUN_ID_FILE` | The file holding the Run id it sends to; required except with `--once` |
-| `ORCA_BIN` | `orca`, else `orca-ide` | Orca CLI |
+| `ORCA_BIN` | `ORCA_CLI_COMMAND`, then `orca-ide`, then `orca` unless it is the screen reader ([lookup](#how-the-monitors-find-the-orca-cli)) | Orca CLI |
 
 What it watches: per repository, `gh pr list --author <author> --state all --limit 40`, keeping open PRs and PRs
 merged within the window, and, when `PR_MONITOR_BRANCHES_FILE` names an existing file, only the PRs whose base or
@@ -323,19 +348,23 @@ poll with every change: `NEW <repo>#<n> <state> -> <base>`, `state A->B`, `ready
 | `MONITOR_DIR` | required | Where `worker-watch.seen`, `worker-watch.log` and `worker-watch.ticks` live |
 | `RUN_ID_FILE` | `TECH_LEAD_RUN_ID_FILE` | The file holding the Run id it sends to, and watches when no `<run_id>` is given; required except with `--once <run_id>` |
 | `WATCH_LIMIT_PATTERNS` | none | Newline-separated extended regexes of usage-limit errors, matched case-insensitively and added to the defaults below |
-| `ORCA_BIN` | `orca`, else `orca-ide` | Orca CLI |
+| `ORCA_BIN` | `ORCA_CLI_COMMAND`, then `orca-ide`, then `orca` unless it is the screen reader ([lookup](#how-the-monitors-find-the-orca-cli)) | Orca CLI |
 
 Every tick it lists the Run's workers (`orca orchestration worker-list --run <run_id> --json --full`, status
 `dispatched`). It needs `--full`: since Orca 1.4.246 `--json` alone prints a concise view without
 `dispatchStatus`, and the watch would then see no worker and report nothing. For each live worker it reads the
 newest two pages with `orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Between ticks it
 keeps the cursor of the last page it read, because the cursor after the newest page is refused as invalid
-`(unverified)`.
+`(unverified)`. Before it matches, it drops these header lines that `worker-read` prints above the rows:
+`Source:`, `Worker:`, `Archived:`, `Terminal liveness:`, `Agent liveness:`, `Continuation cursor (...):` and
+`Warning:` (observed on Orca 1.4.316). Other header lines, such as `Source exact:`, `Fallback reason:`,
+`Content complete:` and `Clipping:`, are kept and matched like rows.
 
 - Usage limit: it looks for a line matching a default or a `WATCH_LIMIT_PATTERNS` pattern. It notifies once per
   worker and line with `[worker watch] <dispatch-id> stopped on a usage limit: <the matched line, 200 characters at
   most>`, and ticks `limit-HIT`; otherwise it ticks `no-limit`. It reports the error and changes nothing; the
-  Tech-lead re-dispatches the unit on another provider ([providers](../docs/providers.md)). A line that only quotes
+  Tech-lead dispatches the unit again on the next provider that takes its kind, or on Claude
+  ([providers](../docs/providers.md#when-the-team-uses-them)). A line that only quotes
   a pattern, such as a transcript of a worker editing this script, also matches.
 - `worker-read` fails: it never skips the worker silently. It ticks `unobservable` and notifies once per dispatch
   with `[worker watch] <dispatch-id> cannot be observed (worker-read failed)` and the `worker-read` line to read it
@@ -356,15 +385,22 @@ errors: Orca sends the coordinator its own `escalation` for each, with a `stopRe
 
 The release notes add, untested here: "Worker stopped on an error without reporting" for a chat worker's failed
 request (1.4.268), "Worker hit its usage limit" for a terminal Claude worker and "Worker exited without reporting"
-for a terminal agent that exits while its terminal stays open (1.4.271), and "Worker is waiting on the model" after
-10 minutes without a reply (1.4.272). The Tech-lead handles them all as its
+for a terminal agent that exits while its terminal stays open (1.4.271), "Worker is waiting on the model" after
+10 minutes without a reply (1.4.272), a chat worker's usage limit, once, with when to act (1.4.282), "Worker lost
+without reporting" when a person closes a running chat worker (1.4.282), and one more follow-up for a chat worker
+still silent after two hours (1.4.309). The Tech-lead handles them all as its
 [Run section](../agents/roles/tech-lead/SKILL.md#run) says.
 
-The watch stays for usage limits: it names the matched limit line, so the Tech-lead knows to dispatch again on
-another provider, and Orca's `finished` escalation shows only the start of the worker's last output (observed on
-1.4.280). The team's OpenCode worker runs on the OpenCode Go plan, not on a free model, so its limit is the plan's
-`usage limit reached`. When a watch notice and an Orca escalation arrive for the same dispatch, they are one event.
-The watch also reports a worker `worker-read` cannot read.
+Orca now reports most usage limits itself: a terminal Claude worker's since 1.4.271, and a chat worker's since
+1.4.282 (stablyai/orca PR #51228; for workers on a paired machine since 1.4.313), with when Orca continues the worker
+or when the limit resets. Since 1.4.291 it can also move an agent that runs out of usage to the next saved account,
+when the human turns on "Switch accounts automatically" (Settings → Agents → AI Provider Accounts). None of these
+covers the team's OpenCode worker: an `opencode2` worker runs in a terminal on the OpenCode Go plan, not on a free
+model, and nothing escalates the plan's `usage limit reached`. The watch stays for it, and keeps watching every live
+worker as before: it names the matched limit line, so the Tech-lead knows to dispatch again on another provider,
+and Orca's `finished` escalation shows only the start of the worker's last output (observed on 1.4.280). When a
+watch notice and an Orca escalation arrive for the same dispatch, they are one event. The watch also reports a
+worker `worker-read` cannot read.
 
 The watch only sees workers that are alive at a tick. A worker that starts and finishes between two ticks is never
 ticked, and needs no watch: its `worker_done` or Orca's escalation reaches the Tech-lead.
@@ -436,7 +472,7 @@ nothing. A team whose file does not exist sees every PR of the account, as befor
   `requirements_dir`, `discovery_dir`, `design_dir`, `client_material_dir` and `open_questions_file`, which the
   example leaves commented out and CI does not check.
   It also checks `providers`: each entry has `agent`, `model` and `takes`, and every `takes` value is one of
-  `explore`, `docs-draft`, `mechanical` and `senior`.
+  `explore`, `docs-draft`, `mechanical`, `ui-fix` and `senior`.
   Nothing validates a config locally: the chat that writes the env file does.
 - **Monitors**: both print their `--help`.
 - shellcheck and yq are downloaded from their releases and checked against pinned SHA-256 sums; actions are pinned

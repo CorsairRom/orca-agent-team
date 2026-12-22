@@ -110,31 +110,41 @@ its gotchas: [`docs/providers.md`](../../../docs/providers.md).
 
 - **Task kinds:** `explore` (read-only exploration and mapping), `docs-draft` (draft documentation you or a
   Claude writer finalize), `mechanical` (a small, pattern-following code change: rename, lint or format fix, a test
-  that copies an existing pattern), `senior` (a unit the [seniority](../../README.md#seniority) table gives to
-  `MODEL_SENIOR`, when it has no high-risk item). `senior` covers developer units only: review, QA and other
-  judgment work stay with Claude.
+  that copies an existing pattern), `ui-fix` (fix a UI bug reported with a screenshot, when the unit has no
+  high-risk item), `senior` (a unit the [seniority](../../README.md#seniority) table gives to `MODEL_SENIOR`, when
+  it has no high-risk item). `senior` covers developer units only: review, QA and other judgment work stay with
+  Claude. There is no `mid` kind: a unit the table gives to `MODEL_MID` stays with it, unless it fits a kind above.
 - **Routing:** a unit may go to a provider only when its kind is in that provider's `PROVIDER_<i>_TAKES`. Claude
   takes every kind, every unit that fits no kind, and all review, QA and other judgment work. Record the route and
   the kind of each unit in the Run.
+- **Order is preference:** when several entries take a kind, the one with the lowest `<i>`, the first in config
+  order, is the primary. The next one takes the unit when the primary is out of quota or fails to launch. With
+  none left, the unit goes to Claude, with `MODEL_<SENIORITY>` and `EFFORT_<SENIORITY>` of its seniority.
+- **`senior` only when needed:** give a `senior` unit to a provider only when Claude's quota is short, or the unit
+  is a bug fix in an existing repository; otherwise it goes to `MODEL_SENIOR`. Gemini Neon (`gemini-4-neon-high`)
+  is for every stack on those terms: its quota use is heavy, about 10.9M tokens per SWE-rebench problem.
+- **Helium only through agy:** start a Gemini Helium entry with `--agent antigravity --model gemini-helium-<effort>`,
+  never through another provider ([providers](../../../docs/providers.md#start-an-antigravity-worker)).
 - **A high-risk item goes to Claude:** a unit with a high-risk item ([review and QA](../../README.md#review-and-qa))
   goes to Claude, whatever its kind, unless the stack's `conventions:` let a `senior` provider take it. That unit
   then gets an independent reviewer, as every high-risk unit does.
-- **Claude reviews the output of every `explore`, `docs-draft` and `mechanical` unit**, you or a Claude reviewer
-  worker, before it is merged or used. A `senior` unit's output gets the verification a Claude senior unit gets
-  ([review and QA](../../README.md#review-and-qa)), not that blanket review.
+- **Claude reviews the output of every `explore`, `docs-draft`, `mechanical` and `ui-fix` unit**, you or a Claude
+  reviewer worker, before it is merged or used. A `senior` unit's output gets the verification a Claude senior unit
+  gets ([review and QA](../../README.md#review-and-qa)), not that blanket review.
 - **Smoke test first:** a provider takes no unit until its smoke test passes
   ([accepting a new provider](../../../docs/providers.md#accepting-a-new-provider-the-smoke-test)). After it
   passes, the product owner adds the provider to `providers:` and the env file is written again, per the
   [config changes](#config-changes) procedure.
-- **Brief:** for an `explore`, `docs-draft` or `mechanical` unit, fill the "For a non-Claude worker" section of the
-  [brief](../../templates/brief.md): the exact files and commands allowed, and whether staging, committing and
-  pushing are allowed. A `senior` unit gets the full brief a Claude senior worker gets, with no exact-files list
-  beyond the project's rules, and that section deleted.
+- **Brief:** for an `explore`, `docs-draft`, `mechanical` or `ui-fix` unit, fill the "For a non-Claude worker"
+  section of the [brief](../../templates/brief.md): the exact files and commands allowed, and whether staging,
+  committing and pushing are allowed. A `ui-fix` brief also names the screenshot's path, stored outside every
+  repository, and the expected behaviour. A `senior` unit gets the full brief a Claude senior worker gets, with no
+  exact-files list beyond the project's rules, and that section deleted.
 
 Dispatch an agent that takes `--model`, such as `antigravity`, like a Claude worker, with the provider's agent
 and model (`<agent>` and `<model>` are the values of `PROVIDER_<i>_AGENT` and `PROVIDER_<i>_MODEL` of the entry `<i>`
 the unit goes to, so two entries of the same agent each start on their own model) and no `--effort` (an Antigravity
-model id carries the effort as a suffix, such as `gemini-3.8-flash-medium`):
+model id carries the effort as a suffix, such as `gemini-helium-medium`):
 
 ```bash
 orca orchestration worker-start \
@@ -157,16 +167,25 @@ orca orchestration worker-start \
 child of the caller context when it can infer one from the Orca terminal or current directory" (`orca worktree create
 --help`). Read its path from the JSON output.
 
-To set the OpenCode model at launch instead, start the worker on the same existing worktree with
-`--agent opencode --model <model id>` and no `--effort`. This was observed on Orca 1.4.258 with OpenCode 2.3.0
-([providers](../../../docs/providers.md#start-an-opencode-worker)); the `opencode2` line above stays the team's
-default.
+An entry with the agent `opencode` and a model, such as MiniMax M4 (`opencode-go/minimax-m4`) for `ui-fix`, takes
+its model at launch only on an existing worktree: create the worktree the same way, then start the worker on it
+with `--agent opencode --model <model>` and no `--effort`. This was observed on Orca 1.4.258 with OpenCode 2.3.0
+([providers](../../../docs/providers.md#start-an-opencode-worker)); whether MiniMax M4 reads the screenshot in a
+worker is `(unverified)`.
 
-**A usage limit.** The team's OpenCode worker runs on the OpenCode Go plan (`opencode-go/deepseek-v4.1-flash`), never
-on a free model. When a plan's limit stops a worker, the worker watch sends
-`[Worker watch] <dispatch-id> stopped on a usage limit: ...`; read a silent worker with
-`orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on another provider,
-on the same `--worktree path:<absolute worktree path>`.
+```bash
+orca orchestration worker-start \
+  --spec "Your brief is the file <absolute path of the brief>. Read it whole first and follow it exactly." \
+  --task-title "<task>" --worktree path:<absolute worktree path> --agent opencode --model <model> --json
+```
+
+**A usage limit.** Orca reports a chat worker's and a terminal Claude worker's usage limit itself, as an
+`escalation` ([Run](#run)). Nothing reports the team's OpenCode worker: it runs in a terminal on the OpenCode Go plan
+(`opencode-go/deepseek-v4.1-flash`), never on a free model, and when the plan's limit stops it, only the worker watch
+sends `[Worker watch] <dispatch-id> stopped on a usage limit: ...`. Read a silent worker with
+`orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on the same
+`--worktree path:<absolute worktree path>`, on the next provider that takes its kind, or on Claude (order is
+preference, above).
 
 ## Run
 
@@ -186,8 +205,24 @@ on the same `--worktree path:<absolute worktree path>`.
   - "Worker stopped on an error without reporting" (1.4.268): a chat worker's request failed; the body has the
     error. A usage-limit or quota error is handled as in [providers](#providers).
   - "Worker hit its usage limit" (1.4.271, terminal Claude workers): handle it as in [providers](#providers).
+  - A chat worker's usage limit (1.4.282, stablyai/orca PR #51228): Orca reports it once, and names in the body and
+    the payload `orcaContinues`, with `continuesAt` when Orca continues the worker by itself once the limit resets,
+    or `resetsAt` when the limit resets and Orca does not continue it (UTC). With `orcaContinues` true, wait for
+    `continuesAt`, or, when the unit cannot wait, stop the worker before you dispatch the unit again on another
+    provider, so it never runs twice. With it false, or when the worker is still stopped after that time, handle it
+    as in [providers](#providers).
+  - "Worker lost without reporting", with a body saying the worker "was closed in Orca" (1.4.282, PR #51537): a
+    person closed a running chat worker's tab; Orca failed its Dispatch. A person stopped that work, so do not
+    start it again on your own: report it to Ideas, and start the task again on the same worktree only when Ideas
+    asks.
   - "Worker is waiting on the model" (1.4.272): no reply after 10 minutes of model time; a `status` "Worker is
-    retrying the model API" may come first. Wait, or stop it and retry it on another model.
+    retrying the model API" may come first. Since 1.4.287 `worker-show` and `worker-list` show such a stalled worker
+    as `working, but no model output since <time>` until it moves again (PR #52731). Before you act, read
+    `orca orchestration worker-show --dispatch <dispatch-id> --json`: when the note is gone, the worker moved on and
+    needs nothing. Otherwise wait, or stop it and retry it on another model.
+  - One more follow-up for the same turn when a chat worker is still silent two hours after that notice (1.4.309,
+    PR #65117); Orca never wakes, steers or stops the worker itself. Do not wait longer: read it with `worker-read`,
+    then stop it and retry it on the same worktree, on another model, or report it to Ideas.
   - A worker's brief, or its "mailbox notice", "may not have been submitted" (1.4.269, 1.4.280): Orca could not
     confirm the agent got it. Read the worker with `worker-read` and send the message again.
   - A worker waiting on its own background task for 20 minutes (1.4.272): read it before you decide.
@@ -203,25 +238,40 @@ on the same `--worktree path:<absolute worktree path>`.
 - A worker that asks because its base is behind the main line: fetch, bring `<target branch>` up to date (or, when
   it is the main branch, start the unit again from the fresh one), and answer. Workers never rebase it themselves.
 - A failed task is a decision for you, not a stop for the others.
-- One worktree per work unit, kept while the feature is open. Corrections go in that unit's existing worktree, on
-  the same branch: as a follow-up `send --to dispatch:<dispatch-id>` to the worker that did the unit, or, when
-  `send` is refused or the correction needs another agent or model, through a new dispatch with
+- One worktree per work unit, kept while the unit is open. Corrections to an open unit go in its existing
+  worktree, on the same branch: as a follow-up `send --to dispatch:<dispatch-id>` to the worker that did the unit,
+  or, when `send` is refused or the correction needs another agent or model, through a new dispatch with
   `--worktree path:<absolute path>` ([corrections](../../README.md#running-a-feature-in-orca)). Never create a new
-  worktree to correct a unit.
+  worktree to correct an open unit.
+- **Close a unit as soon as it is done:** when its PR merges, or, for a review or QA worker, when its report
+  arrives; not when the feature closes.
+  1. Release the worker with `orca orchestration worker-release --dispatch <dispatch-id>`, or stop one still
+     running with `orca orchestration worker-stop --dispatch <dispatch-id>`. Neither deletes the worktree.
+  2. Check that its worktree is clean (`git status --porcelain` empty, nothing unpushed) and remove it with
+     `orca worktree rm --worktree path:<absolute worktree path> --delete-branch`, which deletes a merged local
+     branch. Remote branches stay. Report a worktree that is not clean; do not remove it.
+  3. Record the removal in the inventory.
+
+  A worker started on another unit's worktree (`--worktree path:`) leaves that worktree to its unit. Once a
+  worktree is removed, send no follow-up to its worker: a correction after the close is a new unit on a fresh
+  worktree from `<target branch>`, the feature's integration branch by default, and a recheck is a new review
+  worker.
 - **PR monitor.** Running before the first PR of a feature, on every open PR you own or hand to the product owner,
   integration and hub PRs included ([`tools/README.md`](../../../tools/README.md)). Act on each note on your own
-  (remove merged worktrees, fix and answer review comments, release terminals), then report to Ideas.
+  (close a merged unit as above, fix and answer review comments, release terminals), then report to Ideas.
 - **Worker watch.** It reports the Run's live workers stopped on a usage-limit error, and those it cannot read.
-  Permission prompts, stops and exits without `worker_done`, and request errors are not its job: they come as
-  Orca's `escalation` messages (above). A watch notice and an Orca escalation for the same dispatch are one
-  event. Handle a usage limit as in [providers](#providers); read an unobservable worker by hand with the
-  `worker-read` line it sends.
+  It stays for the `opencode2` terminal worker: Orca escalates a chat worker's or a terminal Claude worker's usage
+  limit itself (above), but nothing escalates the OpenCode Go plan's `usage limit reached`. Permission prompts,
+  stops and exits without `worker_done`, and request errors are not its job either: they come as Orca's
+  `escalation` messages (above). A watch notice and an Orca escalation for the same dispatch are one event. Handle a
+  usage limit as in [providers](#providers); read an unobservable worker by hand with the `worker-read` line it
+  sends.
 - **Inventory:** your Run, every worktree, subagent worktree, worker terminal, tmux session, container, database
   and test-data path you open, with where it lives, why, and when it is removed. Update it on every open and every
   removal. By default it is the Engram topic `<inventory topic>` (project `<engram project>`).
 - **Review and QA** ([review and QA](../../README.md#review-and-qa)): Claude reviews the output of every
-  non-Claude `explore`, `docs-draft` and `mechanical` unit, and a `senior` provider's unit is verified like a Claude
-  unit ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
+  non-Claude `explore`, `docs-draft`, `mechanical` and `ui-fix` unit, and a `senior` provider's unit is verified
+  like a Claude unit ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
   rounds of the [template defaults](../../README.md#template-defaults) and a recheck
   limited to those blockers; when no unit was high risk, one reviewer on the integrated result. QA when the feature
   is complete or a screen changed.
@@ -258,11 +308,9 @@ it, never write it.
 - Write the [test plan](../../templates/test-plan.md) from every reported assumption and anything the reviewer or QA
   could not verify, and send it to Ideas for the product owner.
 - Update the hub's backlog ([project documentation](#project-documentation)); you are its only writer.
-- When the feature is merged into the main line, check that every worktree of the feature is clean
-  (`git status --porcelain` empty, nothing unpushed) and remove them with
-  `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch. Remote branches
-  stay. Report a worktree that is not clean; do not remove it. Release the feature's worker
-  terminals.
+- When the feature is merged into the main line, close whatever of it is still open, workers, worker terminals
+  and worktrees, by the steps of [closing a unit](#run). Each unit was closed when it was done, so this is usually
+  nothing.
 
 ## Memory you curate
 

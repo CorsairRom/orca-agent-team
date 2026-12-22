@@ -61,7 +61,7 @@ more than a package manager:
 
 | Need | Check | If missing |
 | --- | --- | --- |
-| Orca desktop app and CLI | `orca --version`; `orca status --json` | Install the Orca app for the platform from [its project](https://github.com/stablyai/orca). Then read `orca skills get orchestration --full` once: it is the full reference for Runs, workers and messages, matched to the installed version |
+| Orca desktop app and CLI | `orca --version`; `orca status --json`, in an Orca terminal. Outside one on Linux, `orca-ide` instead: `orca` there is the GNOME screen reader ([gotchas](./gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)) | Install the Orca app for the platform from [its project](https://github.com/stablyai/orca). Then read `orca skills get orchestration --full` once: it is the full reference for Runs, workers and messages, matched to the installed version |
 | Claude Code | `claude --version` | Anthropic's installer, `curl -fsSL https://claude.ai/install.sh \| bash` `(unverified)`, then log in |
 | `gh`, logged in, with access to every repository of the config | `gh auth status`; `gh repo view <owner/repo>` per repository | `https://cli.github.com`, then `gh auth login` |
 | `git`, `tmux`, `jq` | `git --version; tmux -V; jq --version` | The OS package manager |
@@ -71,31 +71,45 @@ more than a package manager:
 ### Orca settings
 
 The settings the human sets in the Orca app; nothing sets them for you. The config records three of them as
-`orca.chat_ui`, `orca.agent_sleep` and `orca.agent_dashboard`.
+`orca.chat_ui`, `orca.agent_sleep` and `orca.agent_dashboard`. Since Orca 1.4.313 Settings groups its pages under
+Agents, Connections, Workspace and App. The labels and places below are the English strings of the Orca 1.4.316
+app, read from its bundle and not checked on screen; a place marked `(unverified)` was not found there.
 
 - **Chat UI.** Ideas and the Tech-lead run as chats. Since Orca 1.4.246 the Chat UI is out of Experimental and has
-  no switch to turn on: a Chat or CLI choice per agent in the settings picks which surface each agent opens
-  (Settings → Agents; the 1.4.247 notes also name Settings → Chat UI), and
-  `orca agent launch --surface chat` opens a chat for that launch whatever it says (`orca agent launch --help`).
-- **Idle chat agents stop: "Never".** Ideas and the Tech-lead wait idle for mail, so Orca must not stop their
-  process ([gotchas](./gotchas.md#the-chat-ui-stops-an-idle-chat)). The setting exists since Orca 1.4.249; its exact
-  label and place are `(unverified)`.
-- **"Agent sleep" off.** Ideas and the Tech-lead wait idle for mail; whether mail wakes a slept agent is
-  `(unverified)` here ([gotchas](./gotchas.md#agent-sleep-must-stay-off)).
-- **"Agent Dashboard" on**, for the human: it shows the agents that need input, such as pending permission prompts.
-- **"Resume work on restart" on.** After a crash, a restart or a reboot, Orca resumes the supervised workers it cut
-  (Orca 1.4.268 and later), and the tech lead relaunches only the ones it did not resume
+  no switch to turn on: a Chat or CLI choice per agent in Settings → Agents picks which surface each agent opens
+  `(unverified)`, and `orca agent launch --surface chat` opens a chat for that launch whatever it says
+  (`orca agent launch --help`). The chat settings below are in Settings → Agents → Chat & voice, section "Chat UI".
+- **"Stop idle agents after": Never.** Ideas and the Tech-lead wait idle for mail, so Orca must not stop their
+  process ([gotchas](./gotchas.md#the-chat-ui-stops-an-idle-chat)). The setting exists since Orca 1.4.249.
+- **"Put idle agents to sleep" off** (Settings → App → Experimental; Orca calls it agent sleep, and it is still
+  there in 1.4.316). Ideas and the Tech-lead wait idle for mail; whether mail wakes a slept agent is `(unverified)`
+  here ([gotchas](./gotchas.md#agent-sleep-must-stay-off)).
+- **"Agent Dashboard" on** (Settings → App → Experimental), for the human: it shows the agents that need input, such
+  as pending permission prompts.
+- **"Resume running chats on restart" on.** After a crash, a restart or a reboot, Orca resumes the supervised
+  workers it cut (Orca 1.4.268 and later), and the tech lead relaunches only the ones it did not resume
   ([reboot](./reboot.md#reconcile-what-is-alive)). With it off, every worker cut by a crash or a reboot needs a
   manual relaunch.
-- **"Automatic updates" off** (Orca 1.4.265 and later, off by default). The team is validated on one Orca version
-  ([README](../README.md#prerequisites)); update Orca on purpose, then check the docs against the new release.
-- **The agent default args are known.** Orca passes them to every worker; when Claude's hold
-  `--dangerously-skip-permissions`, Claude workers never prompt and the brief is the only limit
-  ([gotchas](./gotchas.md#orca-passes-its-default-args-to-every-worker)).
-- **On Orca 1.4.259 or later, two opt-ins stay off.** "Let coordinators approve worker permission prompts": here
-  only a person allows a worker's permission prompt. Workspace Cleanup rules for the team's repositories: they
-  remove released worker workspaces, while the tech lead removes a feature's worktrees only after checking they are
-  clean.
+- **"Update behavior": Off or Check, never Install** (Settings → General). Since Orca 1.4.287 it has three modes:
+  Off makes no background check, Check tells you when an update is ready, and Install downloads eligible updates
+  and restarts Orca to install them. An existing install starts on Check (stablyai/orca PR #53707). The team is
+  validated on one Orca version ([README](../README.md#prerequisites)); update Orca on purpose, then check the
+  docs against the new release.
+- **"Agent CLI updates": Off or "Update reminder", not "Auto-update"** (Settings → Agents; since Orca 1.4.287, and
+  since 1.4.309 Orca checks for CLI updates on its own). "Auto-update" updates supported agent CLIs between
+  sessions, which can move `agy` or OpenCode off the versions [providers](./providers.md) was checked on. Update an
+  agent CLI on purpose, then re-check its provider entries.
+- **The agents' permissions are known.** Settings → Agents → Permissions sets what agents may do without asking:
+  "Approve for me", "Full access", or each agent's own settings. Orca also passes an agent's default args to every
+  worker of it; when Claude's hold `--dangerously-skip-permissions`, Claude workers never prompt and the brief is the
+  only limit ([gotchas](./gotchas.md#orca-passes-its-default-args-to-every-worker)). A chat worker starts with the
+  permission of the coordinator chat that started it, capped by its own agent's Permissions row: a Tech-lead chat
+  in Full access gives its Claude chat workers Full access
+  ([gotchas](./gotchas.md#a-chat-worker-starts-with-its-coordinator-chats-permission)).
+- **On Orca 1.4.259 or later, two opt-ins stay off.** "Let coordinators approve worker permissions" (Settings →
+  Agents → Orchestration): here only a person allows a worker's permission prompt. Workspace Cleanup rules for the
+  team's repositories (Settings → Workspace → Workspaces & input): they remove released worker workspaces, while
+  the tech lead removes a feature's worktrees only after checking they are clean.
 
 ### Claude Code settings
 
@@ -372,8 +386,9 @@ orca orchestration worker-start \
   feature's integration branch.
 - Expected: JSON with the task and dispatch ids. The workers' mail arrives in the Tech-lead's Run mailbox, the same
   one Ideas writes to.
-- To reuse a worktree for a correction or a follow-up after `worker_done`: `--worktree path:<absolute path>` with no
-  `--name`, `--repo` or `--base-branch`.
+- To reuse a worktree for a correction or a follow-up after `worker_done`, while the unit's PR is open:
+  `--worktree path:<absolute path>` with no `--name`, `--repo` or `--base-branch`. Once the PR merges, the
+  Tech-lead closes the worker and removes the worktree; a later correction is a new unit on a fresh worktree.
 - A worker keeps its scratch files outside every repository, and deletes them after use.
 
 ### Other providers (optional)
@@ -382,9 +397,10 @@ Every worker is Claude unless the config's optional `providers:` section lists a
 or OpenCode v2, for some task kinds. Each one needs its own setup, HUMAN steps included, and a passed smoke test
 before its first unit: [providers](./providers.md). Skip this step for a Claude-only team.
 
-The example config lists two providers as an illustration, and a commented third: a second Antigravity entry, on
-another model, that takes `senior` units. Keep an entry only after that provider's setup and smoke test; otherwise
-write `providers: []`.
+The example config lists four providers as an illustration, in preference order: Gemini Helium through agy for
+`explore`, `docs-draft` and `mechanical`; Gemini Neon for `senior` units, only when needed; OpenCode v2 as the
+fallback for `mechanical`; MiniMax M4 on OpenCode for `ui-fix`, a UI bug reported with a screenshot. Keep an entry
+only after that provider's setup and smoke test; otherwise write `providers: []`.
 
 ### The monitors
 
@@ -503,7 +519,8 @@ The rules are in the [Tech-lead card](../agents/roles/tech-lead/SKILL.md) and
   reported to Ideas at once, with the exact command and its read on whether it is safe.
 - **Inventory** in Engram (by default the topic `<inventory topic>`): its standing Run (id and
   objective), and every worktree, worker, tmux session and path it opens, with where it lives, why, and when it is
-  removed. Each worktree is removed when its PR merges.
+  removed. Each worker and its worktree are closed when the unit's PR merges, or, for a review or QA worker, when
+  its report arrives.
 - **Conventions.** Every brief carries the config's `conventions:` list; a new project starts with none.
 - **Project documentation.** The backlog, one ADR entry per architecture decision, and the design of a feature with
   a data model or an architecture design, where the `hub` keys say
@@ -531,8 +548,8 @@ The default workflow; the [delivery model](./delivery-model.md) explains it and 
 6. **Close.** The test plan for the product owner from
    [`agents/templates/test-plan.md`](../agents/templates/test-plan.md), and the backlog (`hub.backlog_file`)
    updated in the hub.
-7. **Integration PRs**, one per repository. The product owner tests and merges; the Tech-lead then removes the
-   feature's worktrees.
+7. **Integration PRs**, one per repository. The product owner tests and merges. Each unit's worker and worktree
+   were closed when the unit was done; the Tech-lead then closes whatever of the feature is still open.
 
 ## After a reboot
 

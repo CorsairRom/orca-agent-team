@@ -27,10 +27,14 @@ With several [teams](../tools/README.md#teams), run the procedure once per team,
 - The two monitor tmux sessions.
 - Everything under `/tmp`. Nothing of this setup lives there.
 
-What Orca resumes: with **Resume work on restart** on ([settings](./setup-guide.md#orca-settings)), Orca continues
-a chat worker cut by a crash or a restart once it is back, at most 3 continuations per 5 minutes (1.4.268, #43918),
-and resumes terminal workers lost to a reboot or a terminal-daemon crash (1.4.272, #46643). It does not stand in
-for the steps below: the coordinators' own chats still need the human `(unverified)`.
+What Orca resumes: with **Resume running chats on restart** on ([settings](./setup-guide.md#orca-settings)), Orca
+continues a chat worker cut by a crash or a restart once it is back, at most 3 continuations per 5 minutes
+(1.4.268, #43918), and resumes terminal workers lost to a reboot or a terminal-daemon crash (1.4.272, #46643).
+Since 1.4.305 an idle coordinator chat with `run:` mail queued from before the restart also wakes at launch and gets
+that mail; a chat a person stopped or closed, a failed or interrupted one, and one with a person's queued message
+still wait (#62573, release notes; [gotchas](./gotchas.md#orca-prompts-an-idle-chat-when-its-run-gets-mail)).
+None of this stands in for the steps below: it is not yet seen here, so the coordinators' own chats still get the
+human and the token check `(unverified)`.
 
 What survives: the worktrees, the transcripts under `~/.claude/projects/`, the local-share tree with the run-id
 files, the resume prompts and the briefs, the Engram memory, and the Runs. Whether a Run stays usable after a full
@@ -44,8 +48,8 @@ run-id file can name a Run that no longer exists; the checklist then creates a n
 
 Steps marked **HUMAN** need the human in the Orca UI.
 
-1. **HUMAN — start Orca** and check its [settings](./setup-guide.md#orca-settings) are unchanged: idle chat agents
-   stop "Never", "Agent sleep" off, "Agent Dashboard" on, "Resume work on restart" on.
+1. **HUMAN — start Orca** and check its [settings](./setup-guide.md#orca-settings) are unchanged: "Stop idle agents
+   after" Never, "Put idle agents to sleep" off, "Agent Dashboard" on, "Resume running chats on restart" on.
 2. **HUMAN — reopen the Ideas chat** in the hub's Ideas worktree, from Orca's agent session history, so it resumes
    the same Claude session. Then paste the content of `~/.local/share/acme/ideas/resume-prompt.txt` **in that same
    tab**.
@@ -58,11 +62,12 @@ Steps marked **HUMAN** need the human in the Orca UI.
      `PONG-<n>` with a new `<n>` each time.
 4. **HUMAN — reopen the Tech-lead chat** in the Tech-lead worktree the same way, if it is not among the open tabs.
    Ideas' message prompts it ([gotchas](./gotchas.md#orca-prompts-an-idle-chat-when-its-run-gets-mail)); whether
-   that prompt reaches a chat reopened after a reboot is `(unverified)`. **When the token does not come back** to
+   that prompt reaches a chat reopened after a reboot is `(unverified)`, although Orca 1.4.305 and later wake an idle
+   coordinator chat for mail queued before a restart (release notes). **When the token does not come back** to
    Ideas within a few minutes, the human pastes `~/.local/share/acme/tech-lead/resume-prompt.txt` in the
    Tech-lead's tab. Before that, Ideas can see whether the Tech-lead's chat is up without waking it (Orca 1.4.262
-   and later, observed on 1.4.280): `orca agent list --worktree path:<tech-lead worktree path> --json` lists the
-   agents of that worktree with their `orcaSessionId`, `state` and `lastAssistantMessage`, and
+   and later, observed on 1.4.280 and 1.4.316): `orca agent list --worktree path:<tech-lead worktree path> --json`
+   lists the agents of that worktree with their `orcaSessionId`, `state` and `lastAssistantMessage`, and
    `orca agent read <orcaSessionId> --limit 5 --json` reads the last entries. Reading never wakes the agent.
 5. **The Tech-lead runs its checklist as a RESUME:**
    - verifies its identity and checks its Run, as Ideas did; the monitors read the run-id file on every send, so a
@@ -104,8 +109,10 @@ orca orchestration worker-start --task <task-id> --retry-of <dispatch-id> \
   --worktree path:<absolute worktree path> --json
 ```
 
-(`--retry-of` does not inherit placement, so repeat `--worktree`; the agent defaults from the retried Dispatch, and
-its model and effort carry over as a unit when neither is passed, since Orca 1.4.280, #50091; `orca orchestration
-worker-start --help`, and observed on 1.4.280. A dispatch opened by a follow-up `send` stores no start options, so
-its retry needs `--agent`, `--model` and `--effort`), or as a new task with `--spec` on the same
-`--worktree path:<absolute worktree path>`, without `--name`, `--repo` or `--base-branch`.
+(Without `--worktree`, `--retry-of` reuses the retried Dispatch's workspace on the same machine and fails when that
+workspace is gone or unrecorded (`orca orchestration worker-start --help`, 1.4.316); passing `--worktree` with the
+same path, as above, works either way. The agent defaults from the retried Dispatch, and its model and effort carry
+over as a unit when neither is passed, since Orca 1.4.280, #50091; `worker-start --help`, and observed on 1.4.280.
+A dispatch opened by a follow-up `send` stores no start options, so its retry needs `--agent`, `--model` and
+`--effort`), or as a new task with `--spec` on the same `--worktree path:<absolute worktree path>`, without
+`--name`, `--repo` or `--base-branch`.

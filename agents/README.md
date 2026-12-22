@@ -206,12 +206,17 @@ the template's default reading of each level; change it to suit the team.
 | Junior | `models.junior` | Mechanical work: docs, renames, a test of a known shape |
 
 Ideas and the tech lead use `models.ideas` and `models.tech_lead`. A worker runs another Orca agent only through
-the config's optional `providers:` list, for the task kinds each entry takes, and only after its smoke test passes.
-A provider that takes `senior` may take a unit this table gives to `models.senior` when it has no high-risk item;
-it gets the full brief and the verification of a Claude senior unit. `senior` covers developer units only: review,
-QA and other judgment work stay with Claude. A unit with a high-risk item goes to Claude, unless the `conventions:`
-let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of every
-`explore`, `docs-draft` and `mechanical` unit. The tech lead routes by it
+the config's optional `providers:` list, for the task kinds each entry takes (`explore`, `docs-draft`,
+`mechanical`, `ui-fix`, `senior`), and only after its smoke test passes. When several entries take a kind, the
+first in config order is the primary; the next one takes the unit when the primary is out of quota or fails to
+launch; with none left, the unit goes to Claude, with the model of its seniority. A provider that takes `senior`
+may take a unit this table gives to `models.senior` when it has no high-risk item, and only when needed: Claude's
+quota is short, or the unit is a bug fix in an existing repository. It gets the full brief and the verification of
+a Claude senior unit. `senior` covers developer units only: review, QA and other judgment work stay with Claude.
+There is no `mid` kind: a unit this table gives to `models.mid` stays with it, unless it fits a kind such as
+`ui-fix`, a UI bug reported with a screenshot. A unit with a high-risk item goes to Claude, unless the
+`conventions:` let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of
+every `explore`, `docs-draft`, `mechanical` and `ui-fix` unit. The tech lead routes by it
 ([Providers](./roles/tech-lead/SKILL.md#providers); [running workers on other providers](../docs/providers.md)).
 
 ## The Run mailboxes
@@ -283,8 +288,9 @@ orca orchestration worker-start \
 ```
 
 - **Another agent.** A unit routed to a provider uses the dispatch lines of the tech lead's
-  [Providers](./roles/tech-lead/SKILL.md#providers) section. The brief of an `explore`, `docs-draft` or
-  `mechanical` unit fills "For a non-Claude worker"; a `senior` unit's brief is a Claude senior worker's.
+  [Providers](./roles/tech-lead/SKILL.md#providers) section. The brief of an `explore`, `docs-draft`,
+  `mechanical` or `ui-fix` unit fills "For a non-Claude worker"; a `senior` unit's brief is a Claude senior
+  worker's.
 - **Durable briefs.** Each brief is a file in `<tech-lead dir>/briefs/`, never under `/tmp`. Check it exists before
   `worker-start`: a missing file is passed to the worker as a bare path. Write its path in full in `--spec`; a `~`
   inside quotes is not expanded.
@@ -292,16 +298,22 @@ orca orchestration worker-start \
   nests under the tech lead's worktree. `<repo path>` is the repository's local clone (`REPO_<i>_PATH`); Orca
   selects a repository by path, so its display name never matters. A worker started
   with `--worktree current` would share the tech lead's worktree.
-- **Corrections** to a unit (review fixes, contract amendments, PRD changes) go in that unit's existing worktree, on
-  the same branch. Send them to the worker that did the unit, even after its `worker_done`:
+- **Corrections** to an open unit (review fixes, contract amendments, PRD changes) go in that unit's existing
+  worktree, on the same branch. Send them to the worker that did the unit, even after its `worker_done`:
   `orca orchestration send --to dispatch:<dispatch-id> --subject "..." --body "$(cat <file>)"` reopens it as a
   follow-up Task with its saved conversation, under a new dispatch id that later mail goes to
   ([gotchas](../docs/gotchas.md#a-finished-worker-takes-a-follow-up-through-send)).
   When `send` is refused, or the correction needs another agent or model, use
   `worker-start --worktree path:<absolute path>` with no `--name`, `--repo` or `--base-branch`. Never create a new
-  worktree to correct a unit.
-- **After `worker_done`** the Task is settled. Release a settled worker's terminal with
-  `orca orchestration worker-release --dispatch <dispatch-id>` when the feature closes.
+  worktree to correct an open unit. Once the unit is closed (below), a correction is a new unit on a fresh worktree
+  from `<target branch>`.
+- **After `worker_done`** the Task is settled. The tech lead closes the unit as soon as its PR merges, or, for a
+  review or QA worker, as soon as its report arrives, not when the feature closes: it releases the worker with
+  `orca orchestration worker-release --dispatch <dispatch-id>`, or stops one still running with
+  `orca orchestration worker-stop --dispatch <dispatch-id>`, and removes its worktree
+  ([inventory and cleanup](#inventory-and-cleanup)). On Orca 1.4.316 an accepted `worker_done` already schedules
+  the release about two minutes later (`orca orchestration worker-release --help`); a repeated release reports
+  `already_released`.
 - **Answering workers.** A question: `orca orchestration reply --id <msg-id> --body "$(cat <file>)"`. A note to a
   live worker: `orca orchestration send --to dispatch:<dispatch-id> --subject "..." --body "$(cat <file>)"`.
 - **Progress notes.** A worker records progress that needs no answer with
@@ -315,9 +327,10 @@ orca orchestration worker-start \
   `<tmux prefix>-pr-monitor` and `<tmux prefix>-worker-watch` and post to the tech lead's Run mailbox, as
   [`tools/README.md`](../tools/README.md) describes. The PR monitor covers every open PR the tech lead owns or hands
   to the product owner. The worker watch reports, once each, a worker stopped on a usage-limit error and a worker it
-  cannot read. Permission prompts and stops without `worker_done` arrive as Orca's own `escalation` messages; the
-  tech lead reports each permission prompt to Ideas at once, with the exact prompt and its read on whether it is
-  safe, instead of waiting silently ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
+  cannot read; Orca escalates a chat worker's usage limit itself since 1.4.282, so the watch is the only notice for
+  the `opencode2` terminal worker's. Permission prompts and stops without `worker_done` arrive as Orca's own
+  `escalation` messages; the tech lead reports each permission prompt to Ideas at once, with the exact prompt and its
+  read on whether it is safe, instead of waiting silently ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
 
 ## Rules that keep the work moving
 
@@ -334,7 +347,7 @@ orca orchestration worker-start \
 ## Review and QA
 
 - **Non-Claude output:** Claude, the tech lead or a Claude reviewer, reviews the output of every non-Claude
-  `explore`, `docs-draft` and `mechanical` unit before it is merged or used
+  `explore`, `docs-draft`, `mechanical` and `ui-fix` unit before it is merged or used
   ([providers](./roles/tech-lead/SKILL.md#providers)). A `senior` provider's unit gets the reviews below, like a
   Claude unit.
 - **Reviewer** ([card](./roles/reviewer/SKILL.md)): fresh context, read-only, runs the checks itself. One for every
@@ -353,10 +366,12 @@ orca orchestration worker-start \
   worker terminal, tmux session, container, database and test-data path, with where it lives, why, and when it is
   removed. It is updated on every open and every removal. By default it lives in Engram, topic
   `<inventory topic>` (project `<engram project>`); change it freely.
-- When a feature is merged into its main line, the tech lead checks that every worktree of the feature is clean
-  (`git status --porcelain` empty, nothing unpushed) and removes them with
-  `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch. Remote branches
-  stay. A worktree that is not clean is reported, not removed.
+- As soon as a unit is done, when its PR merges or, for a review or QA worker, when its report arrives, the tech
+  lead releases its worker, checks that its worktree is clean (`git status --porcelain` empty, nothing unpushed)
+  and removes it with `orca worktree rm --worktree <selector> --delete-branch`, which deletes a merged local branch.
+  Remote branches stay. A worktree that is not clean is reported, not removed. Every removal goes in the inventory
+  ([tech lead, Run](./roles/tech-lead/SKILL.md#run)).
+- When a feature is merged into its main line, the tech lead closes whatever of it is still open the same way.
 - Scratch files live outside every repository and are deleted after use.
 
 ## Memory

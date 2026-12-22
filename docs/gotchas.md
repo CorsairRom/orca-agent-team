@@ -16,6 +16,17 @@ it; a terminal agent, or a message too large for a chat message, still gets a pr
 (`orca skills get orchestration --full`, "When Orca wakes you"). Whether the prompt also reaches a chat that the
 Chat UI's idle sweep has closed is `(unverified)`.
 
+After a restart, since Orca 1.4.305 an idle coordinator chat with `run:` mail queued from before the restart wakes
+at launch and gets that mail; a chat a person stopped or closed, a failed or interrupted chat, a chat in a sleeping
+workspace, and a chat with a person's queued message still wait for a person (stablyai/orca PR #62573, release
+notes). Not yet seen here, so the [reboot procedure](./reboot.md#the-procedure) keeps its token check.
+
+This holds for `--type status` too. Orca 1.4.316's `orchestration send --help` says "Status never wakes", but its
+notes apply that to a worker's status to its own coordinator and to a bot's status to another bot, which Orca
+records instead of delivering. Observed on 1.4.316 with throwaway idle chats: a `status` to a chat's Run, sent with
+that chat's own `ORCA_*` variables as the monitors send, or with a peer chat's as Ideas and the Tech-lead send,
+arrived as the chat's next prompt and started a new turn.
+
 **What to do:** follow [the mailbox rule](../agents/README.md#the-mailbox-rule): act on a message the prompt holds,
 and run `check` only when the prompt names it.
 
@@ -132,30 +143,34 @@ id>"), and nothing is sent (PR #49221). Orca also reopens a finished chat worker
 A follow-up dispatch stores no start options: `worker-start --retry-of <follow-up dispatch id>` without `--agent`
 is refused with `agent_unconfigured`.
 
-**What to do:** send a follow-up to the worker that did the unit, and from then on use the new `dispatchId` of the
-receipt for it; to retry a follow-up dispatch, pass `--agent` (and `--model`, `--effort`). When `send` is refused,
-or the follow-up needs another agent or model, start a new
+**What to do:** while the unit is open, send a follow-up to the worker that did the unit, and from then on use the
+new `dispatchId` of the receipt for it; to retry a follow-up dispatch, pass `--agent` (and `--model`, `--effort`).
+When `send` is refused, or the follow-up needs another agent or model, start a new
 `orca orchestration worker-start --worktree path:<absolute path> ...` on the same worktree, without `--name`,
 `--repo` or `--base-branch`, which Orca refuses for an existing worktree (`orca orchestration worker-start --help`).
+Once the unit is closed and its worktree removed, a correction is a new unit on a fresh worktree
+([Tech-lead, Run](../agents/roles/tech-lead/SKILL.md#run)).
 
 ## Chats and their settings
 
 ### Agent sleep must stay off
 
-Orca's "Agent sleep" setting stops idle agents. Ideas and the Tech-lead are idle most of the time, waiting for mail.
+Orca's agent sleep setting, "Put idle agents to sleep" in Settings → App → Experimental (Orca 1.4.316), stops idle
+agents. Ideas and the Tech-lead are idle most of the time, waiting for mail.
 The Orca 1.4.278 notes say a slept agent now looks idle and wakes in place when it is messaged (#44113); that is
 `(unverified)` here, so the setting stays off.
 
-**What to do:** keep "Agent sleep" off in the Orca settings (`orca.agent_sleep: false` in the config).
+**What to do:** keep "Put idle agents to sleep" off in the Orca settings (`orca.agent_sleep: false` in the config).
 
 ### The Chat UI stops an idle chat
 
-Separately from "Agent sleep", Orca stops a chat's Claude process after it has been idle for a while. Since Orca
+Separately from agent sleep, Orca stops a chat's Claude process after it has been idle for a while. Since Orca
 1.4.249 a chat setting decides when idle chat agents stop: "Choose **Never** if you want idle chat agents to remain
-running" (release notes of 1.4.249). Anything running inside the chat's process ends with it. The chat's transcript,
-its Run and its run-id file survive `(unverified)`.
+running" (release notes of 1.4.249). On Orca 1.4.316 it is "Stop idle agents after", in Settings → Agents → Chat &
+voice, section "Chat UI": "Choose Never for agents that work between turns". Anything running inside the chat's
+process ends with it. The chat's transcript, its Run and its run-id file survive `(unverified)`.
 
-**What to do:** set idle chat agents to stop **Never** ([Orca settings](./setup-guide.md#orca-settings)), and keep
+**What to do:** set "Stop idle agents after" to **Never** ([Orca settings](./setup-guide.md#orca-settings)), and keep
 nothing long-lived inside a chat. When a chat does not react to mail, the human sends its resume prompt in its
 existing tab ([reboot](./reboot.md#what-to-do)).
 
@@ -214,6 +229,18 @@ settings screen shows it is `(unverified)`). While it holds `--dangerously-skip-
 Claude worker and none reaches the Tech-lead: the brief is its only limit, so write its ownership lines exactly
 ([brief template](../agents/templates/brief.md)).
 
+### A chat worker starts with its coordinator chat's permission
+
+Since Orca 1.4.282 a new chat worker starts with the permission of the coordinator chat that started it, never
+more (stablyai/orca PR #49380). Since 1.4.309 it is also capped by its own agent's row in Settings → Agents →
+Permissions (PR #59561), and a Claude chat set to "Approve for me" runs in Ask when Claude's own settings turn auto
+mode off (PR #47251). So a Tech-lead chat in "Full access" gives its Claude chat workers Full access, unless
+Claude's row allows less. From the release notes; not observed here.
+
+**What to do:** HUMAN: before a feature, check the Tech-lead chat's permission and Claude's row in Settings →
+Agents → Permissions. With Full access, no prompt stops a Claude chat worker and none reaches the Tech-lead: the
+brief is its only limit, as with the [default args](#orca-passes-its-default-args-to-every-worker).
+
 ## Shell and commands
 
 ### Shell expansion inside messages
@@ -223,6 +250,19 @@ that quotes a command runs it, or arrives mangled.
 
 **What to do:** write the body to a file first, in the sender's durable folder, and pass it as
 `--body "$(cat <file>)"`. The substitution's output is not expanded again.
+
+### Outside Orca on Linux, `orca` is the screen reader
+
+Linux distributions package the GNOME Orca screen reader as `/usr/bin/orca`; running it starts speech. On Linux,
+Orca's CLI is `orca-ide`, plus an `orca` in Orca's CLI shim directory (`~/.config/orca/linux-orca-cli-shim`,
+observed on Orca 1.4.316). Orca's terminals and chats put that directory first in `PATH`, and its chats set
+`ORCA_CLI_COMMAND` to its `orca`, so there `orca` is Orca's. In any other shell, `orca` is the screen reader when
+that package is installed. Orca's own `orca-cli` skill says the same: "on Linux outside an Orca-managed terminal,
+use `orca-ide`. Never run bare `orca` there". On macOS the CLI is `orca`.
+
+**What to do:** the commands in these docs run in Orca's chats, where `orca` is Orca's. Outside them on Linux, a
+person runs `orca-ide` instead. The monitors [find the CLI themselves](../tools/README.md#how-the-monitors-find-the-orca-cli)
+and never pick the screen reader.
 
 ### `/tmp` is cleared on reboot
 
@@ -320,30 +360,54 @@ its data directory, `agy` ignores `GEMINI_HOME` and follows `HOME`). Before Orca
 home Orca owns (API key, Enterprise, gcloud) is `(unverified)`. A running session loads a changed file only after a
 restart.
 
+Since Orca 1.4.288 Orca can keep its own MCP servers (Settings → Agents → Skills & MCP → "MCP servers") in
+`~/.gemini/config/mcp_config.json` too, once the human allows it to edit that file, and it leaves the file's other
+entries in place (stablyai/orca PR #54997, release notes; the path and the "Let Orca edit Antigravity's MCP file?"
+prompt are in the 1.4.316 app's strings). Not tried here.
+
 **What to do:** add the Engram server with `agy mcp add`, with the absolute path of `engram`, check it with
-`agy mcp list`, then restart the session ([Antigravity setup](./providers.md#antigravity-setup)).
+`agy mcp list`, then restart the session ([Antigravity setup](./providers.md#antigravity-setup)). That is the
+checked path; Orca's MCP servers setting is an alternative.
 
 ### Mail reaches a busy Antigravity worker only after its turn
 
 Since Orca 1.4.268 mail to a busy Antigravity chat is held until its turn ends, while Claude gets it mid-turn
 (stablyai/orca PR #45370, release notes). A correction sent to an Antigravity worker that is still working waits.
 
-**What to do:** expect the delay; to stop a wrong Antigravity turn at once, stop the worker and retry it.
+Since Orca 1.4.291 `send --interrupt` works for every worker (PR #55211), and since 1.4.299 for Antigravity
+terminal workers too (PR #58787): "Add --interrupt to stop a busy worker's current turn so the message is its next
+input; if that worker can't be interrupted it arrives as normal mail, and the receipt says which" (`orca
+orchestration send --help`, 1.4.316). Since 1.4.295 `--delivery` picks what happens at a busy worker: `queue`, the
+default, waits behind its turn; `immediate` "refuses busy, held, or settled local workers immediately instead of
+queuing behind an active turn or starting a follow-up" (same help).
+
+**What to do:** expect a plain send to wait for the turn to end. To stop a wrong Antigravity turn at once, send the
+correction with `--interrupt` and read the receipt. Stop the worker and retry it only when the receipt says the
+mail arrived as normal mail and the turn must not go on.
 
 ### Antigravity model ids carry the effort
 
-An Antigravity model id ends with its effort, such as `gemini-3.8-flash-low`, `-medium` or `-high`. There is no
-plain id, and `worker-start` takes no `--effort` for it.
+An Antigravity model id ends with its effort, such as `gemini-helium-low`, `-medium`, `-high` or `-xhigh`. There
+is no plain id, and `worker-start` takes no `--effort` for it. `agy models` lists the ids of the signed-in account.
 
 **What to do:** pass the full id with `--model` ([start line](./providers.md#start-an-antigravity-worker)).
+
+### OpenCode also lists Gemini Helium
+
+`opencode models` (OpenCode 2.6.7) lists Gemini models of other providers too, such as `google/gemini-helium` and
+`github-copilot/gemini-helium`. A worker on one of them runs on that provider's account, not on the Google account
+`agy` is signed in with.
+
+**What to do:** start Helium only through agy, with `--agent antigravity --model gemini-helium-medium`
+([Antigravity start line](./providers.md#start-an-antigravity-worker)).
 
 ### Antigravity has full access by default
 
 Orca's permission setting for Antigravity defaults to full access: nothing stops a write or a command. Under a
 loose brief the model reads unrelated files and runs exploratory commands such as `env`, `ps` and `find`.
 
-**What to do:** a brief for an `explore`, `docs-draft` or `mechanical` unit lists the exact files and commands
-allowed and forbids everything else ([brief template](../agents/templates/brief.md)). An entry with
+**What to do:** a brief for an `explore`, `docs-draft`, `mechanical` or `ui-fix` unit lists the exact files and
+commands allowed and forbids everything else ([brief template](../agents/templates/brief.md)). An entry with
 `takes: [senior]` gets the full brief a Claude senior worker gets, and takes a high-risk unit only when the stack's
 `conventions:` allow it, then with an independent reviewer ([providers](./providers.md#when-the-team-uses-them)).
 Full access applies to that senior unit too: no exact-files list limits it, only its brief and the project's rules.
@@ -390,8 +454,8 @@ session stops. The team runs OpenCode on the Go plan (`opencode-go/deepseek-v4.1
 which would stop with `provider.free-limit` as well.
 
 **What to do:** the Tech-lead reads the worker with `orca orchestration worker-read --dispatch <dispatch-id>
---source auto` and dispatches the unit again on another provider on the same worktree
-([OpenCode limits](./providers.md#opencode-limits)).
+--source auto` and dispatches the unit again on the same worktree, on the next provider that takes its kind, or on
+Claude ([OpenCode limits](./providers.md#opencode-limits)).
 
 ### OpenCode's last matching permission rule wins
 

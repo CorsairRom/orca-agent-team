@@ -66,10 +66,11 @@ before installing anything.
 > **HUMAN — logins.** If `gh auth status` reports no login, ask the human to run `gh auth login` in a terminal. If
 > `claude` reports no login, ask the human to log in to Claude Code. Wait for both.
 
-> **HUMAN — Orca settings.** Ask the human to open the Orca app's settings and confirm: idle chat agents stop
-> **Never**, "Agent sleep" **off**, "Agent Dashboard" **on**, "Resume work on restart" **on**, and, on Orca 1.4.259
-> or later, coordinator approval of worker permission prompts and Workspace Cleanup rules **off**. Wait for their
-> confirmation. Why:
+> **HUMAN — Orca settings.** Ask the human to open the Orca app's settings and confirm: "Stop idle agents after"
+> **Never**, "Put idle agents to sleep" **off**, "Agent Dashboard" **on**, "Resume running chats on restart" **on**,
+> "Update behavior" **Off** or **Check**, "Agent CLI updates" **Off** or **Update reminder**, "Let coordinators
+> approve worker permissions" and Workspace Cleanup rules **off**, and which permission Settings → Agents →
+> Permissions gives Claude. Wait for their confirmation. Why:
 > [`docs/setup-guide.md`](./docs/setup-guide.md#orca-settings).
 
 ## Step 2. The config

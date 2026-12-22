@@ -56,11 +56,13 @@ The full protocol is in [`docs/setup-guide.md`](./docs/setup-guide.md#the-mailbo
 ## Prerequisites
 
 Every `orca` command in these docs matches its `--help` on the minimum Orca version below, and every other file
-refers to this table for versions.
+refers to this table for versions. These commands run in Orca's chats and terminals, where `orca` is Orca's CLI.
+Outside them on Linux, `orca` is the GNOME screen reader: run `orca-ide` instead
+([gotchas](./docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)).
 
 | Need | Minimum version | Check | Notes |
 | --- | --- | --- | --- |
-| Orca desktop app and its `orca` CLI | **1.4.280** | `orca --version` | Idle chat agents stop "Never", "Agent sleep" off, "Agent Dashboard" on, "Resume work on restart" on ([setup guide](./docs/setup-guide.md#orca-settings)) |
+| Orca desktop app and its `orca` CLI | **1.4.316** | `orca --version` | "Stop idle agents after" Never, "Put idle agents to sleep" off, "Agent Dashboard" on, "Resume running chats on restart" on, "Update behavior" not Install ([setup guide](./docs/setup-guide.md#orca-settings)) |
 | Claude Code | any current release | `claude --version` | Logged in. Ideas, the Tech-lead and the workers are Claude Code sessions |
 | `git` | any current release | `git --version` | Local clones of every repository in the config |
 | GitHub CLI `gh` | any current release | `gh --version`; `gh auth status` | Logged in, with access to every repository in the config. The PR monitor uses it |
@@ -77,8 +79,10 @@ setup ([providers](./docs/providers.md)).
 
 ## Install
 
-1. **HUMAN:** in the Orca app's settings, set idle chat agents to stop **Never**, "Agent sleep" **off**,
-   "Agent Dashboard" **on** and "Resume work on restart" **on** ([Orca settings](./docs/setup-guide.md#orca-settings)).
+1. **HUMAN:** in the Orca app's settings, set "Stop idle agents after" to **Never**, "Put idle agents to sleep"
+   **off**, "Agent Dashboard" **on**, "Resume running chats on restart" **on**, "Update behavior" to **Off** or
+   **Check**, and "Agent CLI updates" to **Off** or **Update reminder**
+   ([Orca settings](./docs/setup-guide.md#orca-settings)).
 2. Open a new Claude Code chat in any Orca workspace (a folder workspace works too) and paste this prompt, with
    `<owner>` set to the GitHub account you install from (this repository's owner, or your fork):
 

@@ -57,7 +57,9 @@ product owner ── talks only to Ideas
 ```
 
 - **Identities, not chats.** Ideas and the Tech-lead are permanent chats. Every other role is a role card,
-  instantiated as an Orca worker for one work unit and released when the unit closes.
+  instantiated as an Orca worker for one work unit and closed as soon as the unit is done: the Tech-lead releases
+  the worker and removes its worktree when the unit's PR merges, or, for a review or QA worker, when its report
+  arrives. A correction after that is a new unit on a fresh worktree from the integration branch.
 - **Three lanes, chosen at triage.** *Small*: a question or a contained fix; one developer, no PRD. *Bounded*: one
   repository; a brief, one developer, the reviewer, QA when a screen changes. *Wide*: several repositories or a
   large change; a PRD, a contract task first, parallel developers only under the rule below, the reviewer on the
