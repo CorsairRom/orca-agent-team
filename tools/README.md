@@ -23,7 +23,7 @@ The minimum versions are in the [README](../README.md#prerequisites).
 | `bash` | | all | `bash --version` |
 | `jq` | | all | `jq --version` |
 | `gh` | Logged in with read access to every repository of the stack | `pr-monitor.sh` | `gh auth status` |
-| Orca CLI | As `orca` (or `orca-ide`) | both monitors | `orca --version` |
+| Orca CLI | Orca's own CLI, which the monitors [find themselves](#how-the-monitors-find-the-orca-cli). Outside an Orca terminal on Linux it is `orca-ide`: `orca` there is the GNOME screen reader ([gotchas](../docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)) | both monitors | `orca --version` in an Orca terminal; `orca-ide --version` outside one on Linux |
 | `tmux` | Its `new-session` takes `-e` (`man tmux`) | starting the monitors | `tmux -V` |
 | `systemd-run` | A systemd user session (Linux). Without it, drop the `systemd-run ...` prefix of the start lines; the dedicated tmux socket still applies | starting the monitors | `systemctl --user is-system-running` |
 | `sha1sum` or `shasum` | Either one; Linux ships `sha1sum`, macOS ships `shasum` | `worker-watch.sh` | `command -v sha1sum shasum` |
@@ -186,6 +186,28 @@ the mailbox of the Run whose id is in `RUN_ID_FILE`, read again on every send. T
 tmux session was started with, the Tech-lead's ([Start](#start);
 [gotchas](../docs/gotchas.md#a-tmux-session-sends-under-the-identity-it-was-started-with)).
 
+The message wakes the idle Tech-lead chat: Orca gives it to the chat as its next prompt. Observed on Orca 1.4.316
+with a throwaway idle chat whose own `ORCA_*` variables sent `--type status` to its own Run, as the monitors do,
+both by hand and through `pr-monitor.sh --notify`. `orchestration send --help` says "Status never wakes"; its notes
+apply that to a worker's status to its own coordinator and to a bot's status to another bot, which Orca records
+instead of delivering. A chat's status to a Run, its own or a peer's, still wakes the Run's idle chat (observed on
+1.4.316).
+
+### How the monitors find the Orca CLI
+
+Each monitor takes the first of these, and never runs a candidate to tell:
+
+1. `ORCA_BIN`, when set;
+2. `ORCA_CLI_COMMAND`, which Orca sets in its chats and which the [start lines](#start) pass on with the other
+   `ORCA_*` variables;
+3. `orca-ide` on the `PATH`;
+4. `orca` on the `PATH`, unless it is the same file as `/usr/bin/orca` or `/bin/orca`, where Linux packages install
+   the GNOME Orca screen reader ([gotchas](../docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)). On
+   macOS Orca's CLI is `orca`, and this step finds it.
+
+When none is found, the monitors run `orca-ide`, which fails: the PR monitor logs `orca-ide: command not found` and
+keeps the line in `pending.txt`, and the worker watch lists no worker.
+
 ## Start
 
 The Tech-lead chat writes its Run id file in its first turn, from its own chat, after it creates its Run (its
@@ -298,7 +320,7 @@ all. Whether a Tech-lead identity still sends after the Chat UI's idle sweep has
 | `PR_MONITOR_BRANCHES_FILE` | none | When set and the file exists, only PRs whose base or head branch is a line of the file are kept |
 | `MONITOR_DIR` | required | Where `state.json`, `monitor.log` and `pending.txt` live |
 | `RUN_ID_FILE` | `TECH_LEAD_RUN_ID_FILE` | The file holding the Run id it sends to; required except with `--once` |
-| `ORCA_BIN` | `orca`, else `orca-ide` | Orca CLI |
+| `ORCA_BIN` | `ORCA_CLI_COMMAND`, then `orca-ide`, then `orca` unless it is the screen reader ([lookup](#how-the-monitors-find-the-orca-cli)) | Orca CLI |
 
 What it watches: per repository, `gh pr list --author <author> --state all --limit 40`, keeping open PRs and PRs
 merged within the window, and, when `PR_MONITOR_BRANCHES_FILE` names an existing file, only the PRs whose base or
@@ -323,7 +345,7 @@ poll with every change: `NEW <repo>#<n> <state> -> <base>`, `state A->B`, `ready
 | `MONITOR_DIR` | required | Where `worker-watch.seen`, `worker-watch.log` and `worker-watch.ticks` live |
 | `RUN_ID_FILE` | `TECH_LEAD_RUN_ID_FILE` | The file holding the Run id it sends to, and watches when no `<run_id>` is given; required except with `--once <run_id>` |
 | `WATCH_LIMIT_PATTERNS` | none | Newline-separated extended regexes of usage-limit errors, matched case-insensitively and added to the defaults below |
-| `ORCA_BIN` | `orca`, else `orca-ide` | Orca CLI |
+| `ORCA_BIN` | `ORCA_CLI_COMMAND`, then `orca-ide`, then `orca` unless it is the screen reader ([lookup](#how-the-monitors-find-the-orca-cli)) | Orca CLI |
 
 Every tick it lists the Run's workers (`orca orchestration worker-list --run <run_id> --json --full`, status
 `dispatched`). It needs `--full`: since Orca 1.4.246 `--json` alone prints a concise view without

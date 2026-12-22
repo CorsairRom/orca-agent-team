@@ -13,10 +13,21 @@
 #   MONITOR_DIR             directory of state.json, monitor.log and pending.txt [required]
 #   RUN_ID_FILE             file holding the Tech-lead's Run id, read on every send [TECH_LEAD_RUN_ID_FILE]
 #   PR_INTERVAL_SECONDS     seconds between polls when no interval argument is given [300]
-#   ORCA_BIN                Orca CLI [orca, else orca-ide]
+#   ORCA_BIN                Orca CLI [ORCA_CLI_COMMAND, else orca-ide, else orca unless it is the GNOME screen reader]
 set -uo pipefail
 
 usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# The Orca CLI, found without running any candidate: ORCA_BIN, then ORCA_CLI_COMMAND (Orca sets it in its chats),
+# then orca-ide, then orca unless it is the GNOME Orca screen reader that Linux packages install as /usr/bin/orca.
+find_orca() {
+  local c
+  for c in "${ORCA_BIN:-}" "${ORCA_CLI_COMMAND:-}" "$(command -v orca-ide)"; do
+    [ -n "$c" ] && { echo "$c"; return; }
+  done
+  c="$(command -v orca)"
+  if [ -z "$c" ] || [ "$c" -ef /usr/bin/orca ] || [ "$c" -ef /bin/orca ]; then echo orca-ide; else echo "$c"; fi
+}
 
 load_env_file() {
   local f="$1" line key
@@ -44,7 +55,7 @@ read -r -a REPOS <<<"${PR_MONITOR_REPOS:-}"
 AUTHOR="${PR_MONITOR_AUTHOR:-@me}"
 MERGED_DAYS="${PR_MONITOR_MERGED_DAYS:-2}"
 BRANCHES_FILE="${PR_MONITOR_BRANCHES_FILE:-}"
-ORCA="${ORCA_BIN:-$(command -v orca || command -v orca-ide || echo orca)}"
+ORCA="$(find_orca)"
 RUN_ID_FILE="${RUN_ID_FILE:-${TECH_LEAD_RUN_ID_FILE:-}}"
 [ "${#REPOS[@]}" -gt 0 ] || { echo "PR_MONITOR_REPOS is empty: set it in $STACK_ENV_FILE" >&2; exit 2; }
 if [ "${1:-}" != "--once" ] && [ -z "$RUN_ID_FILE" ]; then echo "sending needs RUN_ID_FILE or TECH_LEAD_RUN_ID_FILE" >&2; exit 2; fi

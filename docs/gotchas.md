@@ -16,6 +16,12 @@ it; a terminal agent, or a message too large for a chat message, still gets a pr
 (`orca skills get orchestration --full`, "When Orca wakes you"). Whether the prompt also reaches a chat that the
 Chat UI's idle sweep has closed is `(unverified)`.
 
+This holds for `--type status` too. Orca 1.4.316's `orchestration send --help` says "Status never wakes", but its
+notes apply that to a worker's status to its own coordinator and to a bot's status to another bot, which Orca
+records instead of delivering. Observed on 1.4.316 with throwaway idle chats: a `status` to a chat's Run, sent with
+that chat's own `ORCA_*` variables as the monitors send, or with a peer chat's as Ideas and the Tech-lead send,
+arrived as the chat's next prompt and started a new turn.
+
 **What to do:** follow [the mailbox rule](../agents/README.md#the-mailbox-rule): act on a message the prompt holds,
 and run `check` only when the prompt names it.
 
@@ -223,6 +229,19 @@ that quotes a command runs it, or arrives mangled.
 
 **What to do:** write the body to a file first, in the sender's durable folder, and pass it as
 `--body "$(cat <file>)"`. The substitution's output is not expanded again.
+
+### Outside Orca on Linux, `orca` is the screen reader
+
+Linux distributions package the GNOME Orca screen reader as `/usr/bin/orca`; running it starts speech. On Linux,
+Orca's CLI is `orca-ide`, plus an `orca` in Orca's CLI shim directory (`~/.config/orca/linux-orca-cli-shim`,
+observed on Orca 1.4.316). Orca's terminals and chats put that directory first in `PATH`, and its chats set
+`ORCA_CLI_COMMAND` to its `orca`, so there `orca` is Orca's. In any other shell, `orca` is the screen reader when
+that package is installed. Orca's own `orca-cli` skill says the same: "on Linux outside an Orca-managed terminal,
+use `orca-ide`. Never run bare `orca` there". On macOS the CLI is `orca`.
+
+**What to do:** the commands in these docs run in Orca's chats, where `orca` is Orca's. Outside them on Linux, a
+person runs `orca-ide` instead. The monitors [find the CLI themselves](../tools/README.md#how-the-monitors-find-the-orca-cli)
+and never pick the screen reader.
 
 ### `/tmp` is cleared on reboot
 

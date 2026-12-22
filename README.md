@@ -56,7 +56,9 @@ The full protocol is in [`docs/setup-guide.md`](./docs/setup-guide.md#the-mailbo
 ## Prerequisites
 
 Every `orca` command in these docs matches its `--help` on the minimum Orca version below, and every other file
-refers to this table for versions.
+refers to this table for versions. These commands run in Orca's chats and terminals, where `orca` is Orca's CLI.
+Outside them on Linux, `orca` is the GNOME screen reader: run `orca-ide` instead
+([gotchas](./docs/gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)).
 
 | Need | Minimum version | Check | Notes |
 | --- | --- | --- | --- |

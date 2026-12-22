@@ -13,10 +13,21 @@
 #   RUN_ID_FILE             file holding the Tech-lead's Run id, read on every tick and send [TECH_LEAD_RUN_ID_FILE]
 #   WATCH_INTERVAL_SECONDS  seconds between ticks when no interval argument is given [20]
 #   WATCH_LIMIT_PATTERNS    newline-separated extended regexes of usage-limit errors, added to the built-in defaults [none]
-#   ORCA_BIN                Orca CLI [orca, else orca-ide]
+#   ORCA_BIN                Orca CLI [ORCA_CLI_COMMAND, else orca-ide, else orca unless it is the GNOME screen reader]
 set -uo pipefail
 
 usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# The Orca CLI, found without running any candidate: ORCA_BIN, then ORCA_CLI_COMMAND (Orca sets it in its chats),
+# then orca-ide, then orca unless it is the GNOME Orca screen reader that Linux packages install as /usr/bin/orca.
+find_orca() {
+  local c
+  for c in "${ORCA_BIN:-}" "${ORCA_CLI_COMMAND:-}" "$(command -v orca-ide)"; do
+    [ -n "$c" ] && { echo "$c"; return; }
+  done
+  c="$(command -v orca)"
+  if [ -z "$c" ] || [ "$c" -ef /usr/bin/orca ] || [ "$c" -ef /bin/orca ]; then echo orca-ide; else echo "$c"; fi
+}
 
 load_env_file() {
   local f="$1" line key
@@ -45,7 +56,7 @@ RUN_ARG="${1:-}"
 INTERVAL="${2:-${WATCH_INTERVAL_SECONDS:-20}}"; [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=20
 DIR="$MONITOR_DIR"
 SEEN="$DIR/worker-watch.seen"; LOG="$DIR/worker-watch.log"; TICKS="$DIR/worker-watch.ticks"
-ORCA="${ORCA_BIN:-$(command -v orca || command -v orca-ide || echo orca)}"
+ORCA="$(find_orca)"
 
 if [ "$ONCE" = 1 ]; then
   [ -n "$RUN_ARG" ] || [ -n "$RUN_ID_FILE" ] || { echo "--once needs a <run_id> or RUN_ID_FILE" >&2; exit 2; }

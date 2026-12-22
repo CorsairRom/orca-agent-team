@@ -61,7 +61,7 @@ more than a package manager:
 
 | Need | Check | If missing |
 | --- | --- | --- |
-| Orca desktop app and CLI | `orca --version`; `orca status --json` | Install the Orca app for the platform from [its project](https://github.com/stablyai/orca). Then read `orca skills get orchestration --full` once: it is the full reference for Runs, workers and messages, matched to the installed version |
+| Orca desktop app and CLI | `orca --version`; `orca status --json`, in an Orca terminal. Outside one on Linux, `orca-ide` instead: `orca` there is the GNOME screen reader ([gotchas](./gotchas.md#outside-orca-on-linux-orca-is-the-screen-reader)) | Install the Orca app for the platform from [its project](https://github.com/stablyai/orca). Then read `orca skills get orchestration --full` once: it is the full reference for Runs, workers and messages, matched to the installed version |
 | Claude Code | `claude --version` | Anthropic's installer, `curl -fsSL https://claude.ai/install.sh \| bash` `(unverified)`, then log in |
 | `gh`, logged in, with access to every repository of the config | `gh auth status`; `gh repo view <owner/repo>` per repository | `https://cli.github.com`, then `gh auth login` |
 | `git`, `tmux`, `jq` | `git --version; tmux -V; jq --version` | The OS package manager |
