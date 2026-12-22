@@ -385,18 +385,27 @@ mail arrived as normal mail and the turn must not go on.
 
 ### Antigravity model ids carry the effort
 
-An Antigravity model id ends with its effort, such as `gemini-3.8-flash-low`, `-medium` or `-high`. There is no
-plain id, and `worker-start` takes no `--effort` for it.
+An Antigravity model id ends with its effort, such as `gemini-helium-low`, `-medium`, `-high` or `-xhigh`. There
+is no plain id, and `worker-start` takes no `--effort` for it. `agy models` lists the ids of the signed-in account.
 
 **What to do:** pass the full id with `--model` ([start line](./providers.md#start-an-antigravity-worker)).
+
+### OpenCode also lists Gemini Helium
+
+`opencode models` (OpenCode 2.6.7) lists Gemini models of other providers too, such as `google/gemini-helium` and
+`github-copilot/gemini-helium`. A worker on one of them runs on that provider's account, not on the Google account
+`agy` is signed in with.
+
+**What to do:** start Helium only through agy, with `--agent antigravity --model gemini-helium-medium`
+([Antigravity start line](./providers.md#start-an-antigravity-worker)).
 
 ### Antigravity has full access by default
 
 Orca's permission setting for Antigravity defaults to full access: nothing stops a write or a command. Under a
 loose brief the model reads unrelated files and runs exploratory commands such as `env`, `ps` and `find`.
 
-**What to do:** a brief for an `explore`, `docs-draft` or `mechanical` unit lists the exact files and commands
-allowed and forbids everything else ([brief template](../agents/templates/brief.md)). An entry with
+**What to do:** a brief for an `explore`, `docs-draft`, `mechanical` or `ui-fix` unit lists the exact files and
+commands allowed and forbids everything else ([brief template](../agents/templates/brief.md)). An entry with
 `takes: [senior]` gets the full brief a Claude senior worker gets, and takes a high-risk unit only when the stack's
 `conventions:` allow it, then with an independent reviewer ([providers](./providers.md#when-the-team-uses-them)).
 Full access applies to that senior unit too: no exact-files list limits it, only its brief and the project's rules.
@@ -443,8 +452,8 @@ session stops. The team runs OpenCode on the Go plan (`opencode-go/deepseek-v4.1
 which would stop with `provider.free-limit` as well.
 
 **What to do:** the Tech-lead reads the worker with `orca orchestration worker-read --dispatch <dispatch-id>
---source auto` and dispatches the unit again on another provider on the same worktree
-([OpenCode limits](./providers.md#opencode-limits)).
+--source auto` and dispatches the unit again on the same worktree, on the next provider that takes its kind, or on
+Claude ([OpenCode limits](./providers.md#opencode-limits)).
 
 ### OpenCode's last matching permission rule wins
 

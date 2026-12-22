@@ -110,31 +110,41 @@ its gotchas: [`docs/providers.md`](../../../docs/providers.md).
 
 - **Task kinds:** `explore` (read-only exploration and mapping), `docs-draft` (draft documentation you or a
   Claude writer finalize), `mechanical` (a small, pattern-following code change: rename, lint or format fix, a test
-  that copies an existing pattern), `senior` (a unit the [seniority](../../README.md#seniority) table gives to
-  `MODEL_SENIOR`, when it has no high-risk item). `senior` covers developer units only: review, QA and other
-  judgment work stay with Claude.
+  that copies an existing pattern), `ui-fix` (fix a UI bug reported with a screenshot, when the unit has no
+  high-risk item), `senior` (a unit the [seniority](../../README.md#seniority) table gives to `MODEL_SENIOR`, when
+  it has no high-risk item). `senior` covers developer units only: review, QA and other judgment work stay with
+  Claude. There is no `mid` kind: a unit the table gives to `MODEL_MID` stays with it, unless it fits a kind above.
 - **Routing:** a unit may go to a provider only when its kind is in that provider's `PROVIDER_<i>_TAKES`. Claude
   takes every kind, every unit that fits no kind, and all review, QA and other judgment work. Record the route and
   the kind of each unit in the Run.
+- **Order is preference:** when several entries take a kind, the one with the lowest `<i>`, the first in config
+  order, is the primary. The next one takes the unit when the primary is out of quota or fails to launch. With
+  none left, the unit goes to Claude, with `MODEL_<SENIORITY>` and `EFFORT_<SENIORITY>` of its seniority.
+- **`senior` only when needed:** give a `senior` unit to a provider only when Claude's quota is short, or the unit
+  is a bug fix in an existing repository; otherwise it goes to `MODEL_SENIOR`. Gemini Neon (`gemini-4-neon-high`)
+  is for every stack on those terms: its quota use is heavy, about 10.9M tokens per SWE-rebench problem.
+- **Helium only through agy:** start a Gemini Helium entry with `--agent antigravity --model gemini-helium-<effort>`,
+  never through another provider ([providers](../../../docs/providers.md#start-an-antigravity-worker)).
 - **A high-risk item goes to Claude:** a unit with a high-risk item ([review and QA](../../README.md#review-and-qa))
   goes to Claude, whatever its kind, unless the stack's `conventions:` let a `senior` provider take it. That unit
   then gets an independent reviewer, as every high-risk unit does.
-- **Claude reviews the output of every `explore`, `docs-draft` and `mechanical` unit**, you or a Claude reviewer
-  worker, before it is merged or used. A `senior` unit's output gets the verification a Claude senior unit gets
-  ([review and QA](../../README.md#review-and-qa)), not that blanket review.
+- **Claude reviews the output of every `explore`, `docs-draft`, `mechanical` and `ui-fix` unit**, you or a Claude
+  reviewer worker, before it is merged or used. A `senior` unit's output gets the verification a Claude senior unit
+  gets ([review and QA](../../README.md#review-and-qa)), not that blanket review.
 - **Smoke test first:** a provider takes no unit until its smoke test passes
   ([accepting a new provider](../../../docs/providers.md#accepting-a-new-provider-the-smoke-test)). After it
   passes, the product owner adds the provider to `providers:` and the env file is written again, per the
   [config changes](#config-changes) procedure.
-- **Brief:** for an `explore`, `docs-draft` or `mechanical` unit, fill the "For a non-Claude worker" section of the
-  [brief](../../templates/brief.md): the exact files and commands allowed, and whether staging, committing and
-  pushing are allowed. A `senior` unit gets the full brief a Claude senior worker gets, with no exact-files list
-  beyond the project's rules, and that section deleted.
+- **Brief:** for an `explore`, `docs-draft`, `mechanical` or `ui-fix` unit, fill the "For a non-Claude worker"
+  section of the [brief](../../templates/brief.md): the exact files and commands allowed, and whether staging,
+  committing and pushing are allowed. A `ui-fix` brief also names the screenshot's path, stored outside every
+  repository, and the expected behaviour. A `senior` unit gets the full brief a Claude senior worker gets, with no
+  exact-files list beyond the project's rules, and that section deleted.
 
 Dispatch an agent that takes `--model`, such as `antigravity`, like a Claude worker, with the provider's agent
 and model (`<agent>` and `<model>` are the values of `PROVIDER_<i>_AGENT` and `PROVIDER_<i>_MODEL` of the entry `<i>`
 the unit goes to, so two entries of the same agent each start on their own model) and no `--effort` (an Antigravity
-model id carries the effort as a suffix, such as `gemini-3.8-flash-medium`):
+model id carries the effort as a suffix, such as `gemini-helium-medium`):
 
 ```bash
 orca orchestration worker-start \
@@ -157,17 +167,25 @@ orca orchestration worker-start \
 child of the caller context when it can infer one from the Orca terminal or current directory" (`orca worktree create
 --help`). Read its path from the JSON output.
 
-To set the OpenCode model at launch instead, start the worker on the same existing worktree with
-`--agent opencode --model <model id>` and no `--effort`. This was observed on Orca 1.4.258 with OpenCode 2.3.0
-([providers](../../../docs/providers.md#start-an-opencode-worker)); the `opencode2` line above stays the team's
-default.
+An entry with the agent `opencode` and a model, such as MiniMax M4 (`opencode-go/minimax-m4`) for `ui-fix`, takes
+its model at launch only on an existing worktree: create the worktree the same way, then start the worker on it
+with `--agent opencode --model <model>` and no `--effort`. This was observed on Orca 1.4.258 with OpenCode 2.3.0
+([providers](../../../docs/providers.md#start-an-opencode-worker)); whether MiniMax M4 reads the screenshot in a
+worker is `(unverified)`.
+
+```bash
+orca orchestration worker-start \
+  --spec "Your brief is the file <absolute path of the brief>. Read it whole first and follow it exactly." \
+  --task-title "<task>" --worktree path:<absolute worktree path> --agent opencode --model <model> --json
+```
 
 **A usage limit.** Orca reports a chat worker's and a terminal Claude worker's usage limit itself, as an
 `escalation` ([Run](#run)). Nothing reports the team's OpenCode worker: it runs in a terminal on the OpenCode Go plan
 (`opencode-go/deepseek-v4.1-flash`), never on a free model, and when the plan's limit stops it, only the worker watch
 sends `[Worker watch] <dispatch-id> stopped on a usage limit: ...`. Read a silent worker with
-`orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on another provider,
-on the same `--worktree path:<absolute worktree path>`.
+`orca orchestration worker-read --dispatch <dispatch-id> --source auto`. Dispatch the unit again on the same
+`--worktree path:<absolute worktree path>`, on the next provider that takes its kind, or on Claude (order is
+preference, above).
 
 ## Run
 
@@ -239,8 +257,8 @@ on the same `--worktree path:<absolute worktree path>`.
   and test-data path you open, with where it lives, why, and when it is removed. Update it on every open and every
   removal. By default it is the Engram topic `<inventory topic>` (project `<engram project>`).
 - **Review and QA** ([review and QA](../../README.md#review-and-qa)): Claude reviews the output of every
-  non-Claude `explore`, `docs-draft` and `mechanical` unit, and a `senior` provider's unit is verified like a Claude
-  unit ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
+  non-Claude `explore`, `docs-draft`, `mechanical` and `ui-fix` unit, and a `senior` provider's unit is verified
+  like a Claude unit ([providers](#providers)); an independent reviewer for every high-risk unit, with the correction
   rounds of the [template defaults](../../README.md#template-defaults) and a recheck
   limited to those blockers; when no unit was high risk, one reviewer on the integrated result. QA when the feature
   is complete or a screen changed.

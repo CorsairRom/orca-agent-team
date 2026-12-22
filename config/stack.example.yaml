@@ -122,10 +122,10 @@ language:
 # (claude --model <id> --effort <level>). Effort is one of low | medium | high | xhigh | max.
 # All five entries are required.
 models:
-  ideas:     { model: claude-opus-5-5,   effort: high }
-  tech_lead: { model: claude-opus-5-5,   effort: high }
-  senior:    { model: claude-opus-5-5,   effort: high }
-  mid:       { model: claude-sonnet-5-5, effort: medium }
+  ideas:     { model: claude-opus-5-6,   effort: high }
+  tech_lead: { model: claude-opus-5-6,   effort: high }
+  senior:    { model: claude-opus-5-6,   effort: high }
+  mid:       { model: claude-sonnet-5-6, effort: medium }
   junior:    { model: claude-haiku-5-5,  effort: low }
 
 # Optional workers on other Orca agents (docs/providers.md). Absent or [] means Claude only: every worker is
@@ -139,29 +139,45 @@ models:
 #            docs-draft  draft documentation the Tech-lead or a Claude writer finalizes
 #            mechanical  a small, pattern-following code change: rename, lint or format fix, a test that copies
 #                        an existing pattern
+#            ui-fix      fix a UI bug reported with a screenshot, when the unit has no high-risk item; the brief
+#                        names the screenshot's path, stored outside every repository, and the expected behaviour
 #            senior      a unit the seniority table gives to models.senior, when it has no high-risk item; it gets
 #                        the full brief of a Claude senior worker and the verification of a Claude senior unit.
-#                        senior covers developer units only: review, QA and other judgment work stay with Claude
+#                        senior covers developer units only: review, QA and other judgment work stay with Claude.
+#                        Only when needed: Claude's quota is short, or the unit is a bug fix in an existing
+#                        repository; otherwise the unit goes to models.senior
+#          There is no mid kind: a unit the seniority table gives to models.mid stays with models.mid, unless it
+#          fits a kind above, such as ui-fix.
+# Order is preference: when several entries take a kind, the first in this list is the primary; the next one takes
+# the unit when the primary is out of quota or fails to launch; with none left, the unit goes to Claude, with the
+# model of its seniority.
 # Fixed rules, not set here: Claude takes every kind and every unit not listed; a unit with a high-risk item goes
 # to Claude, unless conventions: let a senior provider take it, and that unit then gets an independent reviewer;
-# Claude reviews the output of every explore, docs-draft and mechanical unit; a provider is used only after its
-# smoke test passes. The two entries below are an illustrative default; replace them, or write providers: [].
+# Claude reviews the output of every explore, docs-draft, mechanical and ui-fix unit; a provider is used only after
+# its smoke test passes. The four entries below are an illustrative default; replace them, or write providers: [].
 providers:
+  # Gemini Helium, always started through agy (agent antigravity), never through another provider.
   - agent: antigravity
-    model: gemini-3.8-flash-medium
-    takes: [explore, docs-draft]
-  # A second entry of the same agent, on another model, for senior units:
-  # - agent: antigravity
-  #   model: gemini-4-neon-high
-  #   takes: [senior]
+    model: gemini-helium-medium
+    takes: [explore, docs-draft, mechanical]
+  # Gemini Neon, for every stack, but only when needed (senior above): its quota use is heavy.
+  - agent: antigravity
+    model: gemini-4-neon-high
+    takes: [senior]
+  # OpenCode v2 on the model of its own config, opencode-go/deepseek-v4.1-flash: the fallback for mechanical.
   - agent: opencode2
     model: ""
     takes: [mechanical]
+  # MiniMax M4 on the OpenCode Go plan, started with agent opencode on an existing worktree.
+  - agent: opencode
+    model: opencode-go/minimax-m4
+    takes: [ui-fix]
 
 # The three Orca settings the setup expects. The human sets them by hand in the Orca settings UI, and the
 # bootstrap asks the human to confirm them; the env file records them for the chats to read.
 orca:
-  # Chat UI: both chats run as Orca chats. Orca 1.4.246 and later have no switch for it; set idle chat agents to stop "Never".
+  # Chat UI: both chats run as Orca chats. Orca 1.4.246 and later have no switch for it; set "Stop idle agents after"
+  # to Never.
   chat_ui: true
   # Agent sleep OFF: whether mail wakes a slept agent is unverified, and a slept coordinator would miss its mailbox.
   agent_sleep: false

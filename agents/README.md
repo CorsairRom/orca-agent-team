@@ -206,12 +206,17 @@ the template's default reading of each level; change it to suit the team.
 | Junior | `models.junior` | Mechanical work: docs, renames, a test of a known shape |
 
 Ideas and the tech lead use `models.ideas` and `models.tech_lead`. A worker runs another Orca agent only through
-the config's optional `providers:` list, for the task kinds each entry takes, and only after its smoke test passes.
-A provider that takes `senior` may take a unit this table gives to `models.senior` when it has no high-risk item;
-it gets the full brief and the verification of a Claude senior unit. `senior` covers developer units only: review,
-QA and other judgment work stay with Claude. A unit with a high-risk item goes to Claude, unless the `conventions:`
-let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of every
-`explore`, `docs-draft` and `mechanical` unit. The tech lead routes by it
+the config's optional `providers:` list, for the task kinds each entry takes (`explore`, `docs-draft`,
+`mechanical`, `ui-fix`, `senior`), and only after its smoke test passes. When several entries take a kind, the
+first in config order is the primary; the next one takes the unit when the primary is out of quota or fails to
+launch; with none left, the unit goes to Claude, with the model of its seniority. A provider that takes `senior`
+may take a unit this table gives to `models.senior` when it has no high-risk item, and only when needed: Claude's
+quota is short, or the unit is a bug fix in an existing repository. It gets the full brief and the verification of
+a Claude senior unit. `senior` covers developer units only: review, QA and other judgment work stay with Claude.
+There is no `mid` kind: a unit this table gives to `models.mid` stays with it, unless it fits a kind such as
+`ui-fix`, a UI bug reported with a screenshot. A unit with a high-risk item goes to Claude, unless the
+`conventions:` let a `senior` provider take it, and then gets an independent reviewer. Claude reviews the output of
+every `explore`, `docs-draft`, `mechanical` and `ui-fix` unit. The tech lead routes by it
 ([Providers](./roles/tech-lead/SKILL.md#providers); [running workers on other providers](../docs/providers.md)).
 
 ## The Run mailboxes
@@ -283,8 +288,9 @@ orca orchestration worker-start \
 ```
 
 - **Another agent.** A unit routed to a provider uses the dispatch lines of the tech lead's
-  [Providers](./roles/tech-lead/SKILL.md#providers) section. The brief of an `explore`, `docs-draft` or
-  `mechanical` unit fills "For a non-Claude worker"; a `senior` unit's brief is a Claude senior worker's.
+  [Providers](./roles/tech-lead/SKILL.md#providers) section. The brief of an `explore`, `docs-draft`,
+  `mechanical` or `ui-fix` unit fills "For a non-Claude worker"; a `senior` unit's brief is a Claude senior
+  worker's.
 - **Durable briefs.** Each brief is a file in `<tech-lead dir>/briefs/`, never under `/tmp`. Check it exists before
   `worker-start`: a missing file is passed to the worker as a bare path. Write its path in full in `--spec`; a `~`
   inside quotes is not expanded.
@@ -335,7 +341,7 @@ orca orchestration worker-start \
 ## Review and QA
 
 - **Non-Claude output:** Claude, the tech lead or a Claude reviewer, reviews the output of every non-Claude
-  `explore`, `docs-draft` and `mechanical` unit before it is merged or used
+  `explore`, `docs-draft`, `mechanical` and `ui-fix` unit before it is merged or used
   ([providers](./roles/tech-lead/SKILL.md#providers)). A `senior` provider's unit gets the reviews below, like a
   Claude unit.
 - **Reviewer** ([card](./roles/reviewer/SKILL.md)): fresh context, read-only, runs the checks itself. One for every

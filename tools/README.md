@@ -77,7 +77,7 @@ the default team ([teams](#teams)).
 | `providers` | Optional; a list of mappings. Several entries may share an `agent` when their `model` differs; no two entries share both `agent` and `model`. Absent or `[]` means every worker is Claude |
 | `providers[i].agent` | Required; an Orca agent id matching `[a-z0-9-]+`, not `claude` |
 | `providers[i].model` | Required; a string, possibly empty (`""`) |
-| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical`, `senior` |
+| `providers[i].takes` | Required; a non-empty list, each entry one of `explore`, `docs-draft`, `mechanical`, `ui-fix`, `senior` |
 | `orca.chat_ui`, `orca.agent_sleep`, `orca.agent_dashboard` | Optional booleans |
 | `monitors.pr_interval_seconds`, `monitors.watch_interval_seconds` | Optional integers, 1 or more |
 | `monitors.pr_author` | Optional; a non-empty string |
@@ -120,7 +120,7 @@ who fills it, is in the [placeholder table](../agents/README.md#placeholders).
 | `APP_COPY_RULES` | `language.app_copy_rules`, one rule per line inside the quotes; default empty |
 | `MODEL_<ROLE>`, `EFFORT_<ROLE>` | `models.<role>.model` and `.effort`, for `<ROLE>` `IDEAS`, `TECH_LEAD`, `SENIOR`, `MID`, `JUNIOR` (`models.ideas`, `models.tech_lead`, `models.senior`, `models.mid`, `models.junior`) |
 | `PROVIDER_COUNT` | The number of entries of `providers`; default `0` |
-| `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | `agent`, `model` and `takes` of `providers[<i>]`, for every `<i>` from `0` to `PROVIDER_COUNT - 1`; `takes` space-separated, in config order |
+| `PROVIDER_<i>_AGENT`, `PROVIDER_<i>_MODEL`, `PROVIDER_<i>_TAKES` | `agent`, `model` and `takes` of `providers[<i>]`, for every `<i>` from `0` to `PROVIDER_COUNT - 1`; `takes` space-separated, in config order, each one of `explore`, `docs-draft`, `mechanical`, `ui-fix`, `senior`. `<i>` keeps the config's order, which is the preference order: the lowest `<i>` that takes a kind is its primary ([Tech-lead, Providers](../agents/roles/tech-lead/SKILL.md#providers)) |
 | `ORCA_CHAT_UI`, `ORCA_AGENT_SLEEP`, `ORCA_AGENT_DASHBOARD` | `orca.chat_ui`, `orca.agent_sleep`, `orca.agent_dashboard`; default `true`, `false`, `true` |
 | `IDEAS_DIR`, `TECH_LEAD_DIR` | `<TEAM_DIR>/ideas`, `<TEAM_DIR>/tech-lead`: the durable folders of Ideas and the Tech-lead |
 | `IDEAS_WORKTREE_NAME`, `TECH_LEAD_WORKTREE_NAME` | `Ideas` and `Tech-lead` for the default team; `Ideas-<team id>` and `Tech-lead-<team id>` for a named team: the names of the two hub worktrees |
@@ -362,7 +362,8 @@ keeps the cursor of the last page it read, because the cursor after the newest p
 - Usage limit: it looks for a line matching a default or a `WATCH_LIMIT_PATTERNS` pattern. It notifies once per
   worker and line with `[worker watch] <dispatch-id> stopped on a usage limit: <the matched line, 200 characters at
   most>`, and ticks `limit-HIT`; otherwise it ticks `no-limit`. It reports the error and changes nothing; the
-  Tech-lead re-dispatches the unit on another provider ([providers](../docs/providers.md)). A line that only quotes
+  Tech-lead dispatches the unit again on the next provider that takes its kind, or on Claude
+  ([providers](../docs/providers.md#when-the-team-uses-them)). A line that only quotes
   a pattern, such as a transcript of a worker editing this script, also matches.
 - `worker-read` fails: it never skips the worker silently. It ticks `unobservable` and notifies once per dispatch
   with `[worker watch] <dispatch-id> cannot be observed (worker-read failed)` and the `worker-read` line to read it
@@ -470,7 +471,7 @@ nothing. A team whose file does not exist sees every PR of the account, as befor
   `requirements_dir`, `discovery_dir`, `design_dir`, `client_material_dir` and `open_questions_file`, which the
   example leaves commented out and CI does not check.
   It also checks `providers`: each entry has `agent`, `model` and `takes`, and every `takes` value is one of
-  `explore`, `docs-draft`, `mechanical` and `senior`.
+  `explore`, `docs-draft`, `mechanical`, `ui-fix` and `senior`.
   Nothing validates a config locally: the chat that writes the env file does.
 - **Monitors**: both print their `--help`.
 - shellcheck and yq are downloaded from their releases and checked against pinned SHA-256 sums; actions are pinned

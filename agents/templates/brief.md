@@ -92,16 +92,19 @@ limit: docs/gotchas.md, "Orca passes its default args to every worker". -->
 ## For a non-Claude worker
 
 <!--
-Only for an explore, docs-draft or mechanical unit routed to a provider of the stack's providers: list
+Only for an explore, docs-draft, mechanical or ui-fix unit routed to a provider of the stack's providers: list
 (agents/roles/tech-lead/SKILL.md, "Providers"); delete this section for a Claude worker and for a senior unit,
 which gets the full brief a Claude senior worker gets. Fill every line with exact paths and exact commands, never
-a pattern such as "any file in src/". The agent and its gotchas: docs/providers.md.
+a pattern such as "any file in src/". Keep the Screenshot line only for a ui-fix unit. The agent and its gotchas:
+docs/providers.md.
 -->
 
 This section lists everything you may do. Anything it does not list is forbidden, including reading other files
 and running other commands, such as `env`, `ps` or a `find` over the home directory.
 
-- **Files you may read:** `<exact paths>`
+- **Screenshot** (a `ui-fix` unit only): `<absolute path of the screenshot, stored outside every repository>`.
+  It shows the bug. Expected behaviour after the fix: <what the screen shows or does>.
+- **Files you may read:** `<exact paths, the screenshot's included for a ui-fix unit>`
 - **Files you may write:** `<exact paths, or "none" for an explore unit>`
 - **Commands you may run:** `<each exact command>`, and the `orca orchestration` commands of your dispatch
   (`ask`, `task-update --note`, `worker_done`)
